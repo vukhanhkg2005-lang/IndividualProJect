@@ -38,6 +38,7 @@
     </section>
     <section class="settings surface" aria-labelledby="setup-heading">
       <h2 id="setup-heading">Thiết lập chuyến đi</h2>
+      <p class="vehicle-spec">Xe mẫu 55 kWh · 18 kWh/100 km</p>
       <form id="setup">
         <label for="soc">Pin khi xuất phát</label>
         <div class="soc-row"><div class="battery-icon" aria-hidden="true"></div><output for="soc" id="soc-readout">58%</output></div>
@@ -80,7 +81,8 @@
     <p id="answer" class="answer" role="status" hidden></p>
   </section>
   <footer><span class="brand footer-brand"><span class="mini-mark" aria-hidden="true"></span>Dặm điện</span>
-    <p id="source">Tuyến thử nghiệm dùng địa danh thật. Pin, thời tiết và vận hành trụ sạc được mô phỏng.</p>
+    <div class="provenance"><p id="source">Vị trí trụ Thủ Đức theo Open Charge Map (CC BY 4.0). Công suất, tình trạng trụ và thời tiết được mô phỏng. Cao độ từ Copernicus qua Open-Meteo.</p>
+      <p id="osm-credit" hidden>© <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">OpenStreetMap contributors</a> · Định tuyến OSRM</p></div>
   </footer>
 </main>
 </body>

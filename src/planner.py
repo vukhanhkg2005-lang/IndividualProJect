@@ -74,7 +74,7 @@ def best_schedule(nodes, battery, feed, segments):
                         break
                     if j != len(nodes) - 1 and feed.get(dest["id"]) not in ("available", "busy"):
                         continue
-                    drive = round(times[j] - times[i], 1)
+                    drive = (round(times[j] * 10) - round(times[i] * 10)) / 10
                     elapsed = round(path.time + queue + charge + drive, 1)
                     previous = states[j].get(remaining)
                     if previous and previous.time <= elapsed:

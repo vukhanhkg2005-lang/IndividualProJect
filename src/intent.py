@@ -59,7 +59,8 @@ def answer(text, trip):
     stops = plan["stops"]
     first = stops[0] if stops else None
     if label == "energy":
-        return f'Pin tại mốc hiện tại {trip["soc"]:g}%. Mức thấp nhất dự báo {plan["min_soc"]:g}%.'
+        arrival = f' Đến {first["name"]} còn {first["arrival_soc"]:g}%.' if first else ""
+        return f'Pin hiện tại {trip["soc"]:g}%.{arrival} Thấp nhất dự báo {plan["min_soc"]:g}%.'
     if label == "weather":
         condition = "mưa" if trip["weather"] == "rain" else "khô ráo"
         return f'Đã tính điều kiện {condition}. Dự phòng thấp nhất dự báo {plan["min_soc"]:g}%.'

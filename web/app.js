@@ -110,6 +110,7 @@ function metric(label, value) {
 
 function stopDetails(stop) {
   const parts = ["Sạc " + format(stop.charge_min) + " phút"];
+  if (stop.queue_min > 0) parts.unshift("Chờ " + format(stop.queue_min) + " phút");
   if (stop.amenity) parts.push(stop.amenity);
   return parts.join(" · ");
 }
@@ -118,6 +119,13 @@ function renderLegs(plan) {
   const list = byId("legs");
   list.replaceChildren();
   if (!plan?.safe) return;
+  const currentStop = plan.stops.find(stop => stop.id === trip.checkpoint);
+  if (currentStop) {
+    const row = element("li");
+    row.append(element("strong", "Sạc tại " + currentStop.name),
+      element("p", stopDetails(currentStop) + " · rời trạm với " + format(currentStop.departure_soc) + "% pin", "leg-info"));
+    list.append(row);
+  }
   for (const leg of plan.legs) {
     const item = element("li");
     const stop = plan.stops.find(entry => entry.id === leg.to_id);
@@ -145,8 +153,10 @@ function showTrip(next) {
   byId("create").textContent = "Lập hành trình mới";
   byId("trip-status").textContent = pending ? "CHỜ TÀI XẾ DUYỆT" : next.state === "blocked" ? "TẠM DỪNG" : arrived ? "HOÀN TẤT" : "ĐANG THEO DÕI";
   const nextLeg = plan?.legs?.[0];
+  const currentStop = plan?.stops?.find(stop => stop.id === next.checkpoint);
   byId("trip-title").textContent = next.state === "blocked" ? "Chưa có lộ trình an toàn" :
     arrived ? "Đã đến " + place(next.checkpoint) :
+    currentStop ? (pending ? "Đề xuất sạc tại " : "Sạc tại ") + currentStop.name :
     nextLeg ? (pending ? "Đề xuất đi đến " : "Tiếp theo: ") + place(nextLeg.to_id) : "Kế hoạch hành trình";
   byId("trip-message").textContent = next.message || plan?.message || "";
   const metrics = [metric("Pin tại " + place(next.checkpoint), format(next.soc) + "%")];
@@ -220,18 +230,23 @@ function drawMap() {
   ctx.stroke();
   const route = corridor.nodes;
   const projection = Math.cos(route[0].lat * Math.PI / 180);
-  const coords = route.map(node => ({ x: node.lon * projection, y: -node.lat }));
-  const xs = coords.map(p => p.x), ys = coords.map(p => p.y);
+  const project = (lon, lat) => ({ x: lon * projection, y: -lat });
+  const coords = route.map(node => project(node.lon, node.lat));
+  const line = corridor.geometry?.length > 1 ? corridor.geometry.map(([lon, lat]) => project(lon, lat)) : coords;
+  const points = [...coords, ...line];
+  const xs = points.map(p => p.x), ys = points.map(p => p.y);
   const left = Math.min(...xs), top = Math.min(...ys);
   const dx = Math.max(...xs) - left, dy = Math.max(...ys) - top;
   const scale = Math.min((width - 64) / Math.max(dx, .001), (height - 78) / Math.max(dy, .001));
-  const pos = coords.map(p => ({
+  const screen = p => ({
     x: (width - dx * scale) / 2 + (p.x - left) * scale,
     y: (height - dy * scale) / 2 + (p.y - top) * scale
-  }));
+  });
+  const pos = coords.map(screen);
+  const linePos = line.map(screen);
   function routeLine(color, strokeWidth) {
     ctx.beginPath();
-    pos.forEach((p, i) => { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
+    linePos.forEach((p, i) => { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     ctx.strokeStyle = color;
@@ -319,6 +334,7 @@ document.addEventListener("visibilitychange", checkUpdates);
 act(async () => {
   corridor = await request("/api/corridor");
   const route = corridor.nodes;
+  byId("osm-credit").hidden = !corridor.geometry?.length;
   nodes = new Map(route.map(n => [n.id, n]));
   byId("route-heading").textContent = route[0].name + " — " + route.at(-1).name;
   byId("distance").replaceChildren(document.createTextNode(format(route.at(-1).km - route[0].km)), element("small", " km"));
