@@ -1,10 +1,10 @@
 # Nghiệm thu PoC local · Dặm điện
 
-## Bản mở rộng cho hai khu vực và ba mẫu xe
+## Bản mở rộng cho ba khu vực và ba mẫu xe
 
-Kiểm thử duyệt 68 cặp điểm có hướng với 3 cấu hình xe, tổng cộng 204 tổ hợp. Với từng phương án khả thi, bài kiểm tra đối chiếu điểm đầu, điểm cuối và pin dự phòng tối thiểu 10%. Qua HTTP, kiểm tra danh mục xe và khu vực, xem trước chặng Hội An → Đà Nẵng, lưu lựa chọn vào chuyến và từ chối cặp điểm khác vùng.
+Kiểm thử duyệt 80 cặp điểm có hướng với 3 cấu hình xe, tổng cộng 240 tổ hợp. Với từng phương án khả thi, bài kiểm tra đối chiếu điểm đầu, điểm cuối và pin dự phòng tối thiểu 10%. Qua HTTP, kiểm tra danh mục xe và khu vực, xem trước chặng Hội An → Đà Nẵng, lưu lựa chọn vào chuyến và từ chối cặp điểm khác vùng. Tuyến TP.HCM ↔ Vũng Tàu được kiểm tra thêm theo cả hai chiều và ba cấu hình xe.
 
-Đã thử trên trình duyệt với pin đầu chuyến 58%, trời khô. Trên tuyến TP.HCM → Phan Thiết, đổi từ VF 6 Eco sang VF 5 Plus làm tầm đi ước tính đến ngưỡng 10% đổi từ 138 xuống 98 km. Trên chiều Hội An → Đà Nẵng, giao diện hiện 29,6 km và dự kiến VF 5 tới đích còn 44,7%. Đã chọn trạm Ngũ Hành Sơn, lọc được 4 điểm vui chơi và tải lại chuyến để kiểm tra lựa chọn xe và hành trình đã lưu.
+Trong lần duyệt giao diện trước, với pin đầu chuyến 58% và trời khô, tuyến TP.HCM → Phan Thiết đổi từ VF 6 Eco sang VF 5 Plus làm tầm đi ước tính đến ngưỡng 10% đổi từ 138 xuống 98 km. Trên chiều Hội An → Đà Nẵng, giao diện hiện 29,6 km và dự kiến VF 5 tới đích còn 44,7%. Đã chọn trạm Ngũ Hành Sơn, lọc được 4 điểm vui chơi và tải lại chuyến để kiểm tra lựa chọn xe và hành trình đã lưu.
 
 ## Số đo gốc trên hành lang TP.HCM – Phan Thiết
 
@@ -17,8 +17,8 @@ Kiểm thử duyệt 68 cặp điểm có hướng với 3 cấu hình xe, tổn
 | Từ chối đúng hành trình bất khả thi | 104/104 | Bao gồm SOC xuất phát dưới ngưỡng và các cấu hình trạm đóng. Tổng cộng 320 tình huống. |
 | Đúng chuỗi gọi công cụ | 320/320 | So thứ tự gọi thực tế với chuỗi mong đợi theo nhánh thành công hoặc dừng. Đây là workflow xác định. |
 | API tái lập kế hoạch | p50 10,59 ms · p95 29,80 ms | 35/35 yêu cầu thành công sau 3 lượt làm nóng; từ gửi sự kiện trạm đầy tới đọc xong JSON chờ duyệt, gồm commit SQLite. |
-| Nhận dạng câu hỏi tiếng Việt | 16/18 (88,9%) | 18 câu nội bộ giữ riêng. Trước fine-tune, bộ phân loại cơ sở đạt 4/18. |
-| Kiểm thử tự động | 16/16 | Snapshot, planner, mô hình, API, fallback, concurrent approval, phân quyền, log và restore. |
+| Nhận dạng câu hỏi tiếng Việt ở bản gốc | 16/18 (88,9%) | 18 câu nội bộ giữ riêng trước đợt huấn luyện bổ sung. Bản hiện tại đạt 22/22 trên tập nhỏ mới, xem [hồ sơ mô hình](model.md). |
+| Kiểm thử tự động ở bản gốc | 16/16 | Snapshot, planner, mô hình, API, fallback, concurrent approval, phân quyền, log và restore. Số kiểm thử hiện tại xem kết quả chạy mới. |
 
 Bộ 320 ca là tích của 2 mốc xuất phát, 8 mức pin, 2 chế độ thời tiết, 2 trạng thái giao thông và 5 cấu hình trạm. Mỗi tuyến được kiểm lại tính liên tục, năng lượng khi rời và đến, tình trạng trụ, và thời gian ghé tiện ích. Chạy trên một hành lang và một cấu hình xe; các tỷ lệ này chưa được đo từ xe thật. Khi sự kiện đến từ client khác, tab đang mở kiểm tra phiên bản mỗi 2 giây. Thời gian chờ lịch kiểm tra và vẽ thẻ nằm ngoài số đo API.
 

@@ -26,9 +26,11 @@ class SelectionTest(unittest.TestCase):
                         self.assertEqual(p["legs"][-1]["to_id"], b["id"])
                         self.assertGreaterEqual(p["min_soc"], 10)
                 count += 1
-        self.assertEqual(count, 68)
+        self.assertEqual(count, 80)
         with self.assertRaises(ValueError):
             self.routes.select("hoian", "end")
+        with self.assertRaises(ValueError):
+            self.routes.select("vt_baria", "end")
 
     def test_range_and_highway_rate_change_with_car_and_weather(self):
         road = self.routes.select("start", "end")

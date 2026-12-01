@@ -12,7 +12,7 @@
 
 ## Kế hoạch theo lát cắt
 
-Phạm vi mở rộng gồm hai khu vực TP.HCM – Phan Thiết và Đà Nẵng – Hội An. Tài xế chọn hai mốc đã khảo sát trong cùng khu vực và một trong ba phiên bản xe. Trước khi lập chuyến, màn hình cho biết dung lượng pin, quãng đường cao tốc và tầm đi trước ngưỡng 10%. Bản đồ hỗ trợ tìm địa điểm ăn uống, vui chơi, nghỉ ngơi quanh trạm và xem khả năng quay lại kịp thời gian sạc. Tiêu hao trên cao tốc và nguồn của từng tham số được ghi trong [hồ sơ xe](vehicles.md).
+Phạm vi mở rộng gồm ba khu vực TP.HCM – Phan Thiết, TP.HCM – Vũng Tàu và Đà Nẵng – Hội An. Tài xế chọn hai mốc đã khảo sát trong cùng khu vực và một trong ba phiên bản xe. Trước khi lập chuyến, màn hình cho biết dung lượng pin, quãng đường cao tốc và tầm đi trước ngưỡng 10%. Bản đồ hỗ trợ tìm địa điểm ăn uống, vui chơi, nghỉ ngơi quanh trạm và xem khả năng quay lại kịp thời gian sạc. Tiêu hao trên cao tốc và nguồn của từng tham số được ghi trong [hồ sơ xe](vehicles.md).
 
 1. Cài pstack theo phiên bản, kiểm tra cấu trúc P-082, xác lập hợp đồng dữ liệu.
 2. Xuất bản snapshot dữ liệu mở có nguồn, thêm trình nạp có fallback cho demo offline.

@@ -1,6 +1,6 @@
 # Dặm điện
 
-PoC trợ lý lập kế hoạch sạc cho tài xế xe điện. Chọn khu vực, điểm đi, điểm đến, mẫu xe, mức pin và thời tiết. Bản đồ hỗ trợ 68 cặp điểm trong hai khu vực TP.HCM – Phan Thiết và Đà Nẵng – Hội An. Tầm đi, lịch sạc và gợi ý nghỉ thay đổi theo hành trình. Khi trạm đầy hoặc pin tụt nhanh, phương án mới cần một lần duyệt.
+PoC trợ lý lập kế hoạch sạc cho tài xế xe điện. Chọn khu vực, điểm đi, điểm đến, mẫu xe, mức pin và thời tiết. Bản đồ hỗ trợ 80 cặp điểm có hướng trong ba khu vực TP.HCM – Phan Thiết, TP.HCM – Vũng Tàu và Đà Nẵng – Hội An. Tầm đi, lịch sạc và gợi ý nghỉ thay đổi theo hành trình. Khi trạm đầy hoặc pin tụt nhanh, phương án mới cần một lần duyệt.
 
 ## Chạy tại máy
 
@@ -17,8 +17,8 @@ Mở **http://127.0.0.1:8765**. Dừng bằng Ctrl+C. Muốn dùng cổng khác,
 1. Chọn **TP.HCM – Phan Thiết**, VF 6 Eco, pin **58%** và **Trời khô**. Xem tầm đi tới khi còn 10% pin. Đổi sang VF 5 Plus để so sánh rồi bấm **Lập kế hoạch sạc**.
 2. Trong **Mô phỏng diễn biến chuyến đi**, chọn **Trạm đầy**. Xem trạm thay thế, tải lại trang, sau đó bấm **Duyệt phương án**. Tiến từng chặng đến đích.
 3. Tạo chuyến mới. Thử **Pin tụt nhanh**, **Kẹt đường**, **Trạm hỏng** hoặc **Mất kết nối trạm**. Khi không đủ dự phòng, hệ thống dừng. Từ chối một phương án cũng dừng chuyến.
-4. Hỏi “Pin còn bao nhiêu?” và thử **Chế độ lái xe** để xem thông tin ngắn. Dùng cửa sổ riêng tư để kiểm tra việc tách phiên.
-5. Đổi sang khu vực Đà Nẵng – Hội An. Chọn Hội An làm điểm đi, Đà Nẵng làm điểm đến. Chọn trạm trên bản đồ, lọc **Ăn uống**, **Vui chơi** hoặc **Nghỉ ngơi**. Tên địa điểm, quãng đường đi bộ ước tính và thời gian ghé giúp đánh giá khả năng quay lại kịp giờ.
+4. Hỏi “Pin còn bao nhiêu?”, “Tổng thời gian chờ và sạc?” hoặc “Trong lúc sạc làm gì?” rồi thử **Chế độ lái xe** để xem thông tin ngắn. Dùng cửa sổ riêng tư để kiểm tra việc tách phiên.
+5. Đổi sang khu vực TP.HCM – Vũng Tàu, lập chuyến chiều đi hoặc chiều về. Chọn trạm Bà Rịa trên bản đồ và lọc **Ăn uống**, **Vui chơi** hoặc **Nghỉ ngơi**. Tên địa điểm, quãng đường đi bộ ước tính và thời gian ghé giúp đánh giá khả năng quay lại kịp giờ.
 
 ## Chạy lại kiểm thử
 
@@ -32,7 +32,7 @@ python eval/http_latency.py
 - [Kiến trúc, quyền truy cập và vòng đời hành trình](docs/architecture.md)
 - [Nguồn dữ liệu, giấy phép và cách tạo snapshot](docs/DATA.md)
 - [Hồ sơ xe và dữ liệu thử cao tốc](docs/vehicles.md)
-- [Đường và tiện ích quanh trạm miền Nam](docs/places.md) · [Đà Nẵng – Hội An](docs/central.md)
+- [Đường và tiện ích quanh trạm miền Nam](docs/places.md) · [TP.HCM – Vũng Tàu](docs/vungtau.md) · [Đà Nẵng – Hội An](docs/central.md)
 - [Huấn luyện mô hình local](docs/model.md)
 - [Vận hành, bảo vệ dữ liệu và khôi phục](docs/operations.md)
 - [Báo cáo nghiệm thu](docs/acceptance.md)

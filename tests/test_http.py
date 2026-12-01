@@ -51,7 +51,7 @@ class HTTPTest(unittest.TestCase):
 
     def test_selected_journey_preview_and_persistence(self):
         regions = self.client.request("/api/regions")[1]
-        self.assertEqual({r["id"] for r in regions}, {"south", "central"})
+        self.assertEqual({r["id"] for r in regions}, {"south", "central", "vungtau"})
         vehicles = self.client.request("/api/vehicles")[1]
         self.assertEqual({v["id"] for v in vehicles}, {"vf5", "vf6", "vf8"})
         body = dict(origin="hoian", destination="danang", vehicle_id="vf5", soc=58, weather="dry")

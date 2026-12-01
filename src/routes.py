@@ -17,11 +17,12 @@ class Routes:
         self.places = read("places.json")
         self.segments = read("segments.json")["segments"]
         self.regions = {"south": self.legacy}
-        if (DATA / "central.json").exists():
-            central = read("central.json")
-            self.regions["central"] = central
-            self.segments.update(central["segments"])
-            self.places["stations"].update(central["stations"])
+        for key, filename in (("central", "central.json"), ("vungtau", "vungtau.json")):
+            if (DATA / filename).exists():
+                region = read(filename)
+                self.regions[key] = region
+                self.segments.update(region["segments"])
+                self.places["stations"].update(region["stations"])
         self.catalog = [{"id": key, "name": region["title"], "nodes": [
             {k: n[k] for k in ("id", "name", "lat", "lon", "charger_kw")} for n in region["nodes"]]}
                         for key, region in self.regions.items()]
