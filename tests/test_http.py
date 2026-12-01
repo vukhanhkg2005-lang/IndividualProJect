@@ -49,6 +49,25 @@ class HTTPTest(unittest.TestCase):
         self.assertEqual(status, 201, trip)
         return "/api/trips/" + trip["id"], trip
 
+    def test_selected_journey_preview_and_persistence(self):
+        regions = self.client.request("/api/regions")[1]
+        self.assertEqual({r["id"] for r in regions}, {"south", "central"})
+        vehicles = self.client.request("/api/vehicles")[1]
+        self.assertEqual({v["id"] for v in vehicles}, {"vf5", "vf6", "vf8"})
+        body = dict(origin="hoian", destination="danang", vehicle_id="vf5", soc=58, weather="dry")
+        status, preview = self.client.request("/api/preview", body)
+        self.assertEqual(status, 200)
+        self.assertEqual(preview["distance_km"], 29.6)
+        self.assertEqual([preview["nodes"][i]["id"] for i in (0, -1)], ["hoian", "danang"])
+        self.assertGreater(preview["range_km"], preview["distance_km"])
+        status, trip = self.client.request("/api/trips", body)
+        self.assertEqual(status, 201)
+        stored = self.client.request("/api/trips/" + trip["id"])[1]
+        for key in ("origin", "destination", "vehicle_id"):
+            self.assertEqual(stored[key], body[key])
+        self.assertGreaterEqual(stored["active"]["min_soc"], 10)
+        self.assertEqual(self.client.request("/api/preview", body | {"destination": "end"})[0], 400)
+
     def test_approval_replay_and_arrival(self):
         path, trip = self.create()
         old_stop = trip["active"]["stops"][0]["id"]

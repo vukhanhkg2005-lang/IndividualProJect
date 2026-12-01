@@ -11,10 +11,15 @@ from pathlib import Path
 
 from .intent import answer
 from .trips import Problem, Trips, fields
+from .routes import Routes
+from .vehicles import VEHICLES
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
          "/app.css": ("app.css", "text/css")}
+for asset in ("garage.js", "garage.css", "explorer.js", "explorer.css",
+              "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css"):
+    FILES["/" + asset] = (asset, "text/css" if asset.endswith(".css") else "text/javascript")
 TRIP_ROUTE = re.compile(r"/api/trips/([A-Za-z0-9_-]{24})(?:/(event|decision))?")
 SLOT = re.compile(r"[a-zA-Z0-9_-]{1,48}")
 LOG = logging.getLogger("ev")
@@ -40,7 +45,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; "
-                         "connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+                         "connect-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         if cookie:
             self.send_header("Set-Cookie", f"ev_session={cookie}; Path=/; HttpOnly; SameSite=Strict")
         self.end_headers()
@@ -78,8 +83,14 @@ class Handler(BaseHTTPRequestHandler):
         if self.command == "GET" and self.path in FILES:
             name, mime = FILES[self.path]
             return self.reply(200, (ROOT / "web" / name).read_bytes(), mime)
-        owner, cookie = self.session()
         service = self.server.trips
+        if self.command == "GET" and self.path in ("/api/vehicles", "/api/regions", "/api/places"):
+            public = {"/api/vehicles": [v.public() for v in VEHICLES.values()],
+                      "/api/regions": service.routes.catalog, "/api/places": service.routes.places}
+            return self.reply(200, public[self.path])
+        if self.command == "POST" and self.path == "/api/preview":
+            return self.reply(200, service.preview(self.body()))
+        owner, cookie = self.session()
         status = 200
         match = TRIP_ROUTE.fullmatch(self.path)
         if self.command == "GET" and self.path == "/api/corridor":
@@ -127,9 +138,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(port, path):
-    corridor = json.loads((ROOT / "data/corridor.json").read_text(encoding="utf-8"))
+    routes = Routes()
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    server.trips = Trips(path, corridor)
+    server.trips = Trips(path, routes)
     return server
 
 
