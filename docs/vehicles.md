@@ -1,6 +1,6 @@
 # Chọn mẫu xe và ước tính tầm đi
 
-Gara có ba mô hình ngoại thất 3D tự dựng theo kích thước và ảnh tham chiếu. Thân, mui, cụm đèn và mâm của từng xe khác nhau. Kéo trên xe hoặc dùng phím mũi tên để đổi góc nhìn. Mô hình chạy offline. [VF 5 Plus](https://vinfastauto.com/vn_vi/ngoai-that-vf%E2%80%935-plus) · [VF 6](https://vinfastauto.com/vn_vi/hinh-anh-vf6) · [VF 8](https://vinfastauto.com/vn_vi/thong-so-ky-thuat-vf8-kich-thuoc-va-thiet-ke)
+Gara dùng ba ảnh xe thật từ VinFast với nền trong suốt. Ảnh được cắt sát xe, nén WebP và đặt trên cùng một nền tối có vệt sáng khi chọn xe. Ảnh VF 5, VF 6, VF 8 được lưu trong dự án để chạy local. Mỗi ảnh có liên kết tới ảnh gốc ngay dưới gara. [VF 5 Plus](https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dw6ced7913/images/PDP/VF5/vf5-15.png) · [VF 6](https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwf17afb72/images/VF6/JB12V/CE1W.webp) · [VF 8](https://static-cms-prod.vinfastauto.com/img-car_1657263174_1658395669.png)
 
 Hồ sơ xe do máy chủ quản lý, áp dụng cho cả kế hoạch ban đầu và mỗi lần đổi trạm. Trình duyệt chỉ gửi mã xe. API cũ không truyền lựa chọn tiếp tục dùng cấu hình tham chiếu 55 kWh.
 
