@@ -6,8 +6,8 @@
 #station-explorer select,#station-explorer input{font:inherit;color:var(--sx-name);min-height:42px;max-width:100%;background-color:#fff;border:1px solid #b9cbbe;border-radius:8px}
 #station-explorer select{padding:.45rem 1.5rem .45rem .65rem}
 #station-explorer .sx-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(275px,1fr)}
-#station-explorer .sx-map{height:clamp(350px,39vw,490px);width:100%;background:#e7eee1;isolation:isolate;overflow:hidden}
-#station-explorer .sx-map.sx-sea{background:#c0dce2}
+#station-explorer .sx-map{height:clamp(350px,39vw,490px);width:100%;background:#242b2c;isolation:isolate;overflow:hidden}
+#station-explorer .sx-map.sx-sea{background:#16292f}
 #station-explorer .sx-card,#station-explorer .sx-side{min-width:0}
 #station-explorer .sx-tools{gap:6px;padding:12px 15px 6px}
 #station-explorer .sx-tools button,#station-explorer .sx-chips button{min-height:38px;font-size:.875rem;padding:.35rem .7rem}
@@ -44,3 +44,21 @@
 #station-explorer .leaflet-control-scale-line{font-size:12px}
 @media(max-width:780px){#station-explorer .sx-layout{grid-template-columns:1fr}#station-explorer .sx-side{border-left:0;border-top:1px solid var(--sx-border)}#station-explorer .sx-map{height:345px}#station-explorer .sx-list{max-height:275px}}
 @media(max-width:500px){#station-explorer .sx-header{padding:15px}#station-explorer .sx-station-choice{width:100%;justify-content:space-between}#station-explorer .sx-map{height:300px}#station-explorer .sx-side{padding:15px}#station-explorer .sx-tools button{min-height:40px}#station-explorer .sx-chips button{min-height:38px}}
+
+#station-explorer{--sx-border:#413c35;--sx-green:#b89461;--sx-name:#eee9e0;background:#171a1e;color:#eee9e0}
+#station-explorer .sx-header{background:#1d1e20}
+#station-explorer .sx-station-choice,#station-explorer .sx-credit,#station-explorer .sx-meta,#station-explorer .sx-description small,#station-explorer .sx-empty{color:#b1aba2}
+#station-explorer select,#station-explorer input{color:#f0e9dd;background:#25272b;border-color:#59534c}
+#station-explorer .sx-side{background:#181b1f}
+#station-explorer .sx-tools button,#station-explorer .sx-chips button{background:#26282b;border-color:#54504a;color:#eee8dd}
+#station-explorer .sx-tools button[aria-pressed=true],#station-explorer .sx-chips button[aria-pressed=true]{background:#5a462e;border-color:#be955d;color:#fff2d8}
+#station-explorer .sx-list li{border-color:#35373a}
+#station-explorer .sx-result:hover,#station-explorer .sx-result[aria-pressed=true]{background:#342d24}
+#station-explorer .sx-food{--pin:#bc8051}#station-explorer .sx-play{--pin:#827db3}#station-explorer .sx-rest{--pin:#69988c}
+#station-explorer .sx-station{--pin:#b99562}
+#station-explorer .sx-station.sx-planned .sx-pin-face{background:#ebc883;color:#231c13;border-color:#94713c}
+#station-explorer .sx-station.sx-current .sx-pin-face,#station-explorer .sx-poi.sx-focused .sx-pin-face{outline-color:#d1aa70}
+#station-explorer .sx-label{background:#25272b;color:#eadfcf;border:1px solid #796344}
+#station-explorer .leaflet-control-zoom a{background:#25272b;color:#e8cf9d;border-color:#625340}
+#station-explorer .leaflet-control-zoom a:hover{background:#473a2b;color:#fff1d0}
+#station-explorer .leaflet-control-scale-line{background:#25272bdc;color:#d6c6aa;border-color:#8d785d}

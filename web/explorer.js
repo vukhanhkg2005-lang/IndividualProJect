@@ -85,7 +85,7 @@ window.stationExplorer = (() => {
     const ends = [corridor.nodes[0], corridor.nodes.at(-1)];
     for (const node of ends) {
       if (!location(node.lat, node.lon)) continue;
-      L.circleMarker([node.lat, node.lon], { radius: 5, color: "#244e44", weight: 2, fillColor: "#fff",
+      L.circleMarker([node.lat, node.lon], { radius: 5, color: "#d5af74", weight: 2, fillColor: "#f6e1b7",
         fillOpacity: 1, interactive: false }).addTo(map)
         .bindTooltip(make("span", node.name), { permanent: true, direction: "top", className: "sx-label" });
     }
@@ -119,9 +119,9 @@ window.stationExplorer = (() => {
       const coords = lineCoordinates(street.points);
       if (coords.length < 2) continue;
       const major = majorRoads.has(street.kind);
-      L.polyline(coords, { color: major ? "#c1ad7e" : "#b6c5be", weight: major ? 6 : 3.5,
+      L.polyline(coords, { color: major ? "#595044" : "#373b3d", weight: major ? 6 : 3.5,
         opacity: .9, interactive: false, pane: "localStreets" }).addTo(streets);
-      const centerLine = L.polyline(coords, { color: major ? "#fff2bf" : "#ffffff", weight: major ? 3.5 : 1.6,
+      const centerLine = L.polyline(coords, { color: major ? "#9f8261" : "#777977", weight: major ? 3.5 : 1.6,
         opacity: 1, interactive: Boolean(street.name), pane: "localStreets" }).addTo(streets);
       if (street.name) centerLine.bindTooltip(make("span", street.name), { sticky: true, className: "sx-label" });
     }
@@ -324,11 +324,11 @@ window.stationExplorer = (() => {
     if (dataset.overview?.type === "FeatureCollection") {
       canvas.classList.add("sx-sea");
       const styles = {
-        land: { stroke: false, fillColor: "#e4ebdc", fillOpacity: 1 },
-        urban: { stroke: false, fillColor: "#deddd3", fillOpacity: .95 },
-        lake: { stroke: false, fillColor: "#b9dce0", fillOpacity: 1 },
-        river: { color: "#a9cdd4", weight: 2, opacity: .9 },
-        road: { color: "#cfb47f", weight: 2, opacity: .9 }
+        land: { stroke: false, fillColor: "#252a2b", fillOpacity: 1 },
+        urban: { stroke: false, fillColor: "#353533", fillOpacity: .95 },
+        lake: { stroke: false, fillColor: "#1d3339", fillOpacity: 1 },
+        river: { color: "#41616a", weight: 2, opacity: .9 },
+        road: { color: "#89775e", weight: 2, opacity: .9 }
       };
       background = L.layerGroup().addTo(map);
       for (const [kind, style] of Object.entries(styles)) {
@@ -341,7 +341,7 @@ window.stationExplorer = (() => {
     stationMarkers = new Map();
     const route = lineCoordinates(corridor.geometry);
     routeLayer = L.polyline(route.length > 1 ? route : corridor.nodes.map(n => [n.lat, n.lon]), {
-      color: "#397b64", weight: 4, opacity: .8, interactive: false
+      color: "#e3b77a", weight: 4, opacity: .9, interactive: false
     }).addTo(map);
     showStationMarkers(corridor);
     const initial = stations.find(n => n.id === upcoming()[0]?.id) ||
