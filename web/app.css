@@ -29,8 +29,6 @@ h2{font-size:clamp(1.25rem,2.5vw,1.65rem);line-height:1.25;letter-spacing:-.037e
 .map-tag{font-size:.875rem;color:#cbddd3;gap:8px;margin-bottom:6px}
 .route-key{display:inline-block;width:17px;height:3px;background:var(--accent);border-radius:2px}
 .map-head h2{font-size:clamp(1.25rem,2.3vw,1.8rem)}
-.canvas-wrap{padding:0 12px;min-height:160px;flex:1;display:grid}
-canvas{width:100%;height:100%;min-height:160px;max-height:265px;display:block}
 .map-legend{gap:6px 16px;padding:5px clamp(18px,2.8vw,32px) 16px;flex-wrap:wrap;font-size:.8rem;color:#dce9df}
 .map-legend span{gap:6px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%}
 .endpoint{background:var(--accent)}.station{border:1.5px solid #c2d6c8}.selected{background:#fff}
@@ -91,5 +89,5 @@ footer a{color:inherit;text-underline-offset:3px}.provenance{display:grid;gap:3p
 .sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 body.drive .workspace,body.drive .assistant-box,body.drive .extras,body.drive .legs,body.drive .trip .quiet#refresh{display:none}
 body.drive .trip-message{font-size:1.15rem}body.drive .actions button{min-height:52px}
-@media(max-width:780px){.workspace{grid-template-columns:1fr}.canvas-wrap,canvas{min-height:185px;height:185px}.settings form{margin-top:12px}.assistant-box{grid-template-columns:1fr}.map-legend{padding-top:0}.page-title{align-items:flex-end}.trip-metrics{gap:12px 20px}}
+@media(max-width:780px){.workspace{grid-template-columns:1fr}.settings form{margin-top:12px}.assistant-box{grid-template-columns:1fr}.map-legend{padding-top:0}.page-title{align-items:flex-end}.trip-metrics{gap:12px 20px}}
 @media(max-width:500px){.page-title{flex-wrap:wrap;align-items:center}.route-metrics{gap:8px}.route-metrics span{font-size:.8rem}.route-metrics div{gap:2px}.workspace{gap:12px}.section-head{gap:8px}.section-head .quiet{padding-inline:.65rem}.surface{padding:18px}.map-head{padding:18px 18px 0}#ask{flex-wrap:wrap}#ask input{flex-basis:100%}footer{display:block}footer p{text-align:left;margin-top:8px}.trip,.assistant-box{margin-top:12px}}

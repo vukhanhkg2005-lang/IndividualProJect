@@ -11,6 +11,72 @@ let focused = false;
 let polling = false;
 let disconnected = false;
 let nodes = new Map();
+let regions = [], vehicles = [], places = null;
+let previewVersion = 0, previewTimer, displayedRoute = "";
+
+function configuration() {
+  return {origin: byId("origin").value, destination: byId("destination").value,
+    vehicle_id: vehicleGarage.selected(), soc: Number(byId("soc").value),
+    weather: document.querySelector('input[name="weather"]:checked').value};
+}
+
+function setEndpoints() {
+  const region = regions.find(r => r.id === byId("region").value);
+  for (const id of ["origin", "destination"]) {
+    byId(id).replaceChildren(...region.nodes.map(n => new Option(n.name, n.id)));
+  }
+  byId("destination").value = region.nodes.at(-1).id;
+  distinctDestination();
+}
+
+function distinctDestination() {
+  const select = byId("destination");
+  for (const option of select.options) option.disabled = option.value === byId("origin").value;
+  if (select.selectedOptions[0]?.disabled) select.value = Array.from(select.options).find(o => !o.disabled).value;
+}
+
+function planForPreview() {
+  if (!trip || (trip.origin || "start") !== byId("origin").value ||
+      (trip.destination || "end") !== byId("destination").value ||
+      (trip.vehicle_id || "reference") !== vehicleGarage.selected()) return null;
+  return activePlan();
+}
+
+async function updatePreview() {
+  const sequence = ++previewVersion;
+  const form = configuration();
+  const next = await request("/api/preview", form);
+  if (sequence !== previewVersion) return;
+  const key = form.origin + "/" + form.destination;
+  corridor = next;
+  byId("route-heading").textContent = next.title;
+  byId("distance").textContent = format(next.distance_km) + " km";
+  byId("expressway").textContent = format(next.highway_km) + " km";
+  byId("range-estimate").textContent = format(next.range_km) + " km";
+  byId("range-basis").textContent = format(next.available_kwh) + " kWh dùng được tới ngưỡng dự phòng · " +
+    format(next.rate) + " kWh/100 km theo tuyến và thời tiết đã chọn.";
+  if (key !== displayedRoute) {
+    displayedRoute = key;
+    stationExplorer.init(next, places);
+  }
+  stationExplorer.setPlan(planForPreview());
+  controls();
+}
+
+function schedulePreview() {
+  ++previewVersion;
+  clearTimeout(previewTimer);
+  byId("range-estimate").textContent = "…";
+  byId("range-basis").textContent = "";
+  previewTimer = setTimeout(() => updatePreview().catch(() => notify("Chưa tải được ước tính. Hãy thử lại.")), 100);
+}
+
+byId("region").addEventListener("change", () => { setEndpoints(); schedulePreview(); });
+byId("origin").addEventListener("change", () => { distinctDestination(); schedulePreview(); });
+byId("destination").addEventListener("change", schedulePreview);
+byId("vehicle-garage").addEventListener("vehiclechange", schedulePreview);
+byId("soc").addEventListener("input", schedulePreview);
+for (const radio of document.querySelectorAll('input[name="weather"]')) radio.addEventListener("change", schedulePreview);
 
 function remember(id) {
   try {
@@ -57,7 +123,7 @@ function activePlan() {
 }
 
 function hasArrived() {
-  return trip && (trip.state === "completed" || trip.checkpoint === corridor?.nodes.at(-1).id);
+  return trip?.state === "completed";
 }
 
 function controls() {
@@ -170,10 +236,9 @@ function showTrip(next) {
   byId("review-detail").textContent = stop ? stop.name + " · " + stopDetails(stop) :
     pending ? "Phương án mới đi thẳng đến đích." : "";
   byId("simulator").hidden = next.state !== "active" || arrived;
-  byId("selected-legend").hidden = !(plan?.stops?.length);
-  byId("selected-legend").lastChild.textContent = pending ? " Điểm sạc đề xuất" : " Điểm sạc đã chọn";
+  byId("trip-profile").textContent = [place(next.origin || "start"), place(next.destination || "end")].join(" – ") + " · " + (vehicles.find(v => v.id === next.vehicle_id)?.name || "Xe tham chiếu");
   renderLegs(plan);
-  drawMap();
+  stationExplorer.setPlan(planForPreview());
   controls();
 }
 
@@ -211,84 +276,11 @@ function scrollToTrip() {
   byId("trip").scrollIntoView({ block: "nearest" });
 }
 
-function drawMap() {
-  if (!corridor) return;
-  const canvas = byId("route-map");
-  const { width, height } = canvas.getBoundingClientRect();
-  if (width < 1 || height < 1) return;
-  const ratio = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(width * ratio);
-  canvas.height = Math.round(height * ratio);
-  const ctx = canvas.getContext("2d");
-  ctx.scale(ratio, ratio);
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = "#294c42";
-  const grid = 26;
-  ctx.beginPath();
-  for (let x = grid; x < width; x += grid) { ctx.moveTo(x, 0); ctx.lineTo(x, height); }
-  for (let y = grid; y < height; y += grid) { ctx.moveTo(0, y); ctx.lineTo(width, y); }
-  ctx.stroke();
-  const route = corridor.nodes;
-  const projection = Math.cos(route[0].lat * Math.PI / 180);
-  const project = (lon, lat) => ({ x: lon * projection, y: -lat });
-  const coords = route.map(node => project(node.lon, node.lat));
-  const line = corridor.geometry?.length > 1 ? corridor.geometry.map(([lon, lat]) => project(lon, lat)) : coords;
-  const points = [...coords, ...line];
-  const xs = points.map(p => p.x), ys = points.map(p => p.y);
-  const left = Math.min(...xs), top = Math.min(...ys);
-  const dx = Math.max(...xs) - left, dy = Math.max(...ys) - top;
-  const scale = Math.min((width - 64) / Math.max(dx, .001), (height - 78) / Math.max(dy, .001));
-  const screen = p => ({
-    x: (width - dx * scale) / 2 + (p.x - left) * scale,
-    y: (height - dy * scale) / 2 + (p.y - top) * scale
-  });
-  const pos = coords.map(screen);
-  const linePos = line.map(screen);
-  function routeLine(color, strokeWidth) {
-    ctx.beginPath();
-    linePos.forEach((p, i) => { if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-    ctx.strokeStyle = color;
-    ctx.lineWidth = strokeWidth;
-    ctx.stroke();
-  }
-  routeLine("#375a46", 13);
-  routeLine("#c3ec93", 3.5);
-  const stops = new Set(activePlan()?.stops?.map(stop => stop.id));
-  route.forEach((node, i) => {
-    const p = pos[i];
-    const end = i === 0 || i === pos.length - 1;
-    const picked = stops.has(node.id);
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, end ? 7 : picked ? 5.5 : 4, 0, 2 * Math.PI);
-    ctx.fillStyle = end ? "#cef89a" : picked ? "#fff" : "#163d33";
-    ctx.fill();
-    ctx.strokeStyle = end ? "#214633" : picked ? "#54844f" : "#c8d9cc";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    if (end) {
-      ctx.font = "600 13px 'Segoe UI', sans-serif";
-      const label = node.name;
-      const widthNeeded = Math.min(width - 14, ctx.measureText(label).width + 14);
-      const x = Math.max(5, Math.min(width - widthNeeded - 5, p.x - widthNeeded / 2));
-      const y = p.y + (i === 0 ? 13 : -34);
-      ctx.fillStyle = "#163a31";
-      ctx.fillRect(x, y, widthNeeded, 21);
-      ctx.fillStyle = "#f0f7ed";
-      ctx.fillText(label, x + 7, y + 15, widthNeeded - 14);
-    }
-  });
-  canvas.setAttribute("aria-label", "Sơ đồ hành lang từ " + route[0].name + " đến " + route.at(-1).name);
-}
-
 byId("soc").addEventListener("input", e => { byId("soc-readout").value = e.target.value + "%"; });
 byId("setup").addEventListener("submit", e => {
   e.preventDefault();
   act(async () => {
-    const next = await request("/api/trips", {
-      soc: Number(byId("soc").value), weather: document.querySelector('input[name="weather"]:checked').value
-    });
+    const next = await request("/api/trips", configuration());
     byId("answer").hidden = true;
     showTrip(next);
     scrollToTrip();
@@ -327,26 +319,40 @@ byId("ask").addEventListener("submit", e => {
     byId("answer").textContent = result.answer;
   });
 });
-new ResizeObserver(drawMap).observe(byId("route-map"));
+
 window.setInterval(checkUpdates, 2000);
 document.addEventListener("visibilitychange", checkUpdates);
 
 act(async () => {
-  corridor = await request("/api/corridor");
-  const route = corridor.nodes;
-  byId("osm-credit").hidden = !corridor.geometry?.length;
-  nodes = new Map(route.map(n => [n.id, n]));
-  byId("route-heading").textContent = route[0].name + " — " + route.at(-1).name;
-  byId("distance").replaceChildren(document.createTextNode(format(route.at(-1).km - route[0].km)), element("small", " km"));
-  byId("stations").replaceChildren(document.createTextNode(String(route.filter(n => n.charger_kw > 0).length)), element("small", " trạm"));
-  drawMap();
+  [regions, vehicles, places] = await Promise.all([request("/api/regions"), request("/api/vehicles"), request("/api/places")]);
+  nodes = new Map(regions.flatMap(r => r.nodes.map(n => [n.id, n])));
+  for (const r of regions) byId("region").add(new Option(r.name, r.id));
+  vehicleGarage.init(vehicles);
+  setEndpoints();
   const id = remembered();
   if (id) {
-    try { showTrip(await request(tripPath(id))); }
+    try {
+      const saved = await request(tripPath(id));
+      if (saved.origin) {
+        const region = regions.find(r => r.nodes.some(n => n.id === saved.origin));
+        byId("region").value = region.id;
+        setEndpoints();
+        byId("origin").value = saved.origin;
+        distinctDestination();
+        byId("destination").value = saved.destination;
+        byId("soc").value = saved.initial_soc ?? saved.soc;
+        byId("soc-readout").value = byId("soc").value + "%";
+        document.querySelector('input[name="weather"][value="' + saved.weather + '"]').checked = true;
+        vehicleGarage.restore(saved.vehicle_id);
+      }
+      showTrip(saved);
+    }
     catch (error) {
       if (error.status !== 403 && error.status !== 404) throw error;
       remember(null);
       notify("Phiên trước đã đóng. Bạn có thể lập hành trình mới.");
     }
   }
+  clearTimeout(previewTimer);
+  await updatePreview();
 });

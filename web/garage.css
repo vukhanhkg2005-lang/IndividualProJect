@@ -1,0 +1,27 @@
+#vehicle-garage{margin:18px 0 20px}
+.vg-field,.route-fields label{display:grid;gap:5px;font-size:.9rem}
+.settings select{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid #b9ccc1;border-radius:8px;padding:8px 12px;min-height:42px}
+.endpoints{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.endpoints label{min-width:0}
+.vg-stage{position:relative;margin-top:10px;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 61% 45%,#f0f8ed,#d9e8df 78%);isolation:isolate}
+.vg-shadow{position:absolute;left:20%;right:16%;top:66%;height:14%;background:#33594c44;border-radius:50%;filter:blur(7px);transform:rotate(3deg)}
+.vg-canvas{display:block;width:100%;height:clamp(155px,15vw,205px);position:relative;cursor:grab;touch-action:none}
+.vg-canvas:active{cursor:grabbing}
+.vg-orbit{position:absolute;bottom:9px;right:12px;font-size:.8rem;color:#315349;pointer-events:none}
+.vg-caption,.vg-spec,.trip-profile{font-size:.85rem;color:var(--muted);margin-top:5px}
+.vg-spec{font-weight:650;color:#234e40}
+.highway-note{margin:0 0 14px;font-size:.86rem;color:#3a5549}
+.highway-note summary{cursor:pointer;font-weight:600}
+.highway-note p{margin:.5rem 0}
+.highway-note a{color:#18503e}
+.range-preview{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;padding:12px;background:#edf5e9;border-radius:9px;margin:15px 0;color:#244c35;font-size:.88rem}
+.range-preview strong{font-size:1.45rem;white-space:nowrap}
+.range-preview small{grid-column:1/-1;font-size:.81rem}
+.route-panel{align-self:start}
+.map-head{padding-bottom:14px}
+.route-panel #station-explorer{margin:0;background:white;color:var(--ink);border-radius:0;border:0}
+.route-panel #station-explorer .sx-layout{display:block}
+.route-panel #station-explorer .sx-map{height:clamp(320px,34vw,475px)}
+.route-panel #station-explorer .sx-side{border-top:1px solid #cbd8cf;border-left:none}
+.route-panel #station-explorer .sx-list{max-height:170px}
+@media(max-width:780px){.workspace .settings{order:-1}}

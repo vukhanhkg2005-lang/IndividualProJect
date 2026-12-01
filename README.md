@@ -1,6 +1,6 @@
 # Dặm điện
 
-PoC trợ lý lập kế hoạch sạc cho tài xế xe điện trên hành lang TP.HCM – Phan Thiết. Nhập pin đầu chuyến và thời tiết để xem lịch sạc, mức pin dự phòng, thời gian lái và điểm nghỉ vừa với thời gian sạc. Khi trạm đầy hoặc pin tụt nhanh, phương án mới cần một lần duyệt.
+PoC trợ lý lập kế hoạch sạc cho tài xế xe điện. Chọn khu vực, điểm đi, điểm đến, mẫu xe, mức pin và thời tiết. Bản đồ hỗ trợ 68 cặp điểm trong hai khu vực TP.HCM – Phan Thiết và Đà Nẵng – Hội An. Tầm đi, lịch sạc và gợi ý nghỉ thay đổi theo hành trình. Khi trạm đầy hoặc pin tụt nhanh, phương án mới cần một lần duyệt.
 
 ## Chạy tại máy
 
@@ -14,10 +14,11 @@ Mở **http://127.0.0.1:8765**. Dừng bằng Ctrl+C. Muốn dùng cổng khác,
 
 ## Kịch bản kiểm duyệt khoảng hai phút
 
-1. Giữ pin **58%**, chọn **Trời khô** và **Lập kế hoạch sạc**. Xem trạm được chọn, mức pin đến nơi, thời gian sạc và gợi ý nghỉ.
+1. Chọn **TP.HCM – Phan Thiết**, VF 6 Eco, pin **58%** và **Trời khô**. Xem tầm đi tới khi còn 10% pin. Đổi sang VF 5 Plus để so sánh rồi bấm **Lập kế hoạch sạc**.
 2. Trong **Mô phỏng diễn biến chuyến đi**, chọn **Trạm đầy**. Xem trạm thay thế, tải lại trang, sau đó bấm **Duyệt phương án**. Tiến từng chặng đến đích.
 3. Tạo chuyến mới. Thử **Pin tụt nhanh**, **Kẹt đường**, **Trạm hỏng** hoặc **Mất kết nối trạm**. Khi không đủ dự phòng, hệ thống dừng. Từ chối một phương án cũng dừng chuyến.
 4. Hỏi “Pin còn bao nhiêu?” và thử **Chế độ lái xe** để xem thông tin ngắn. Dùng cửa sổ riêng tư để kiểm tra việc tách phiên.
+5. Đổi sang khu vực Đà Nẵng – Hội An. Chọn Hội An làm điểm đi, Đà Nẵng làm điểm đến. Chọn trạm trên bản đồ, lọc **Ăn uống**, **Vui chơi** hoặc **Nghỉ ngơi**. Tên địa điểm, quãng đường đi bộ ước tính và thời gian ghé giúp đánh giá khả năng quay lại kịp giờ.
 
 ## Chạy lại kiểm thử
 
@@ -30,8 +31,10 @@ python eval/http_latency.py
 - [Brief, nhu cầu và tiêu chuẩn nghiệm thu](docs/brief.md)
 - [Kiến trúc, quyền truy cập và vòng đời hành trình](docs/architecture.md)
 - [Nguồn dữ liệu, giấy phép và cách tạo snapshot](docs/DATA.md)
+- [Hồ sơ xe và dữ liệu thử cao tốc](docs/vehicles.md)
+- [Đường và tiện ích quanh trạm miền Nam](docs/places.md) · [Đà Nẵng – Hội An](docs/central.md)
 - [Huấn luyện mô hình local](docs/model.md)
 - [Vận hành, bảo vệ dữ liệu và khôi phục](docs/operations.md)
 - [Báo cáo nghiệm thu](docs/acceptance.md)
 
-Mức pin và thời gian là kết quả mô phỏng cho cấu hình xe tham chiếu. Địa điểm có nguồn mở, tình trạng trụ, công suất mô phỏng và dữ liệu trạm thật được phân biệt trong bảng nguồn dữ liệu. PoC phục vụ duyệt tại máy.
+Mức pin và thời gian sạc là ước tính theo mẫu xe đã chọn. Đường và tiện ích lấy từ nguồn mở. Vị trí sạc dùng để thử nghiệm, công suất, tình trạng và hàng chờ trụ được mô phỏng. PoC phục vụ duyệt tại máy.

@@ -6,6 +6,12 @@
   <meta name="theme-color" content="#143a32">
   <title>Dặm điện · Trợ lý hành trình</title>
   <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/explorer.css">
+  <link rel="stylesheet" href="/garage.css">
+  <script src="/vendor/leaflet/leaflet.js" defer></script>
+  <script src="/explorer.js" defer></script>
+  <script src="/garage.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -25,21 +31,25 @@
   <div class="workspace">
     <section class="route-panel" aria-labelledby="route-heading">
       <div class="map-head">
-        <div class="map-tag"><span class="route-key"></span>Sơ đồ tuyến</div>
+        <div class="map-tag"><span class="route-key"></span>Bản đồ hành trình</div>
         <h2 id="route-heading">Đang tải hành lang…</h2>
       </div>
-      <div class="canvas-wrap"><canvas id="route-map" role="img" aria-label="Sơ đồ hành lang thử nghiệm"></canvas></div>
-      <div class="map-legend"><span><i class="dot endpoint"></i> Đầu tuyến</span><span><i class="dot station"></i> Trạm mô phỏng</span><span id="selected-legend" hidden><i class="dot selected"></i> Điểm sạc đã chọn</span></div>
       <div class="route-metrics">
         <div><span>Quãng đường</span><strong id="distance">—</strong></div>
-        <div><span>Dọc tuyến</span><strong id="stations">—</strong></div>
+        <div><span>Đoạn cao tốc</span><strong id="expressway">—</strong></div>
         <div><span>Dự phòng tối thiểu</span><strong>10<small>%</small></strong></div>
       </div>
+      <div id="station-explorer"></div>
     </section>
     <section class="settings surface" aria-labelledby="setup-heading">
       <h2 id="setup-heading">Thiết lập chuyến đi</h2>
-      <p class="vehicle-spec">Xe mẫu 55 kWh · 18 kWh/100 km</p>
       <form id="setup">
+        <div class="route-fields">
+          <label>Khu vực<select id="region"></select></label>
+          <div class="endpoints"><label>Điểm đi<select id="origin"></select></label>
+          <label>Điểm đến<select id="destination"></select></label></div>
+        </div>
+        <div id="vehicle-garage"></div>
         <label for="soc">Pin khi xuất phát</label>
         <div class="soc-row"><div class="battery-icon" aria-hidden="true"></div><output for="soc" id="soc-readout">58%</output></div>
         <input id="soc" name="soc" type="range" min="10" max="100" step="1" value="58">
@@ -48,6 +58,11 @@
           <label><input type="radio" name="weather" value="dry" checked><span>Trời khô</span></label>
           <label><input type="radio" name="weather" value="rain"><span>Trời mưa</span></label>
         </div></fieldset>
+        <div class="range-preview" role="status"><span>Tầm đi ước tính trước khi còn 10% pin</span><strong id="range-estimate">—</strong><small id="range-basis"></small></div>
+        <details class="highway-note"><summary>Dữ liệu tiêu hao cao tốc</summary>
+          <p>Trong chu trình thử Canada 2024, VF 8 Eco dùng 26,4 kWh/100 km ở đô thị và 29,5 trên cao tốc. VF 9 Eco tương ứng 26,6 và 29,5.</p>
+          <p>Với VF 5 và VF 6, PoC giả định đoạn cao tốc tốn thêm 15%. Tầm đi dùng mức tiêu hao trung bình của tuyến đã chọn, gồm dốc, thời tiết và biên tiêu hao 8%.</p>
+          <a href="https://natural-resources.canada.ca/sites/nrcan/files/oee/pdf/2024%20Fuel%20Consumption%20Guide.pdf" target="_blank" rel="noreferrer">Fuel Consumption Guide 2024</a></details>
         <button class="primary full" type="submit" id="create" disabled>Lập kế hoạch sạc</button>
       </form>
     </section>
@@ -56,6 +71,7 @@
   <section id="trip" class="surface trip" aria-labelledby="trip-title" hidden>
     <div class="section-head"><div><p class="eyebrow" id="trip-status"></p><h2 id="trip-title" tabindex="-1"></h2></div><button id="refresh" class="quiet" type="button">Làm mới</button></div>
     <p class="trip-message" id="trip-message" role="status"></p>
+    <p class="trip-profile" id="trip-profile"></p>
     <dl class="trip-metrics" id="trip-metrics"></dl>
     <div id="review" class="review" hidden>
       <strong>Duyệt thay đổi lộ trình</strong>

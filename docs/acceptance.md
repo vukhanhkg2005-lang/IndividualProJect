@@ -1,6 +1,12 @@
 # Nghiệm thu PoC local · Dặm điện
 
-## Kết quả có thể tái hiện
+## Bản mở rộng cho hai khu vực và ba mẫu xe
+
+Kiểm thử duyệt 68 cặp điểm có hướng với 3 cấu hình xe, tổng cộng 204 tổ hợp. Với từng phương án khả thi, bài kiểm tra đối chiếu điểm đầu, điểm cuối và pin dự phòng tối thiểu 10%. Qua HTTP, kiểm tra danh mục xe và khu vực, xem trước chặng Hội An → Đà Nẵng, lưu lựa chọn vào chuyến và từ chối cặp điểm khác vùng.
+
+Đã thử trên trình duyệt với pin đầu chuyến 58%, trời khô. Trên tuyến TP.HCM → Phan Thiết, đổi từ VF 6 Eco sang VF 5 Plus làm tầm đi ước tính đến ngưỡng 10% đổi từ 138 xuống 98 km. Trên chiều Hội An → Đà Nẵng, giao diện hiện 29,6 km và dự kiến VF 5 tới đích còn 44,7%. Đã chọn trạm Ngũ Hành Sơn, lọc được 4 điểm vui chơi và tải lại chuyến để kiểm tra lựa chọn xe và hành trình đã lưu.
+
+## Số đo gốc trên hành lang TP.HCM – Phan Thiết
 
 Đã chạy trên Windows, Python 3.14.8, với snapshot hành lang lưu trong Git. Chạy các lệnh trong README để tạo lại số đo. Các lần đo mới có thể có độ trễ khác.
 
@@ -16,7 +22,7 @@
 
 Bộ 320 ca là tích của 2 mốc xuất phát, 8 mức pin, 2 chế độ thời tiết, 2 trạng thái giao thông và 5 cấu hình trạm. Mỗi tuyến được kiểm lại tính liên tục, năng lượng khi rời và đến, tình trạng trụ, và thời gian ghé tiện ích. Chạy trên một hành lang và một cấu hình xe; các tỷ lệ này chưa được đo từ xe thật. Khi sự kiện đến từ client khác, tab đang mở kiểm tra phiên bản mỗi 2 giây. Thời gian chờ lịch kiểm tra và vẽ thẻ nằm ngoài số đo API.
 
-## Bằng chứng từ giao diện
+## Kịch bản gốc với cấu hình xe tham chiếu
 
 1. Lập chuyến 58%, trời khô. Màn hình hiện TP.HCM – Phan Thiết, 205,7 km, 6 vị trí sạc thử nghiệm.
 2. Tuyến chọn Long Khánh, tới nơi còn 21,9%, sạc 18 phút. Gợi ý nghỉ ở Công viên Phường Xuân An.
