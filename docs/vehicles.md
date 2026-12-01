@@ -1,6 +1,8 @@
 # Chọn mẫu xe và ước tính tầm đi
 
-Gara cung cấp ba mô hình minh họa 3D tự dựng. Hồ sơ xe do máy chủ quản lý, áp dụng cho cả kế hoạch ban đầu và mỗi lần đổi trạm. Trình duyệt chỉ gửi mã xe. API cũ không truyền lựa chọn tiếp tục dùng cấu hình tham chiếu 55 kWh.
+Gara có ba mô hình ngoại thất 3D tự dựng theo kích thước và ảnh tham chiếu. Thân, mui, cụm đèn và mâm của từng xe khác nhau. Kéo trên xe hoặc dùng phím mũi tên để đổi góc nhìn. Mô hình chạy offline. [VF 5 Plus](https://vinfastauto.com/vn_vi/ngoai-that-vf%E2%80%935-plus) · [VF 6](https://vinfastauto.com/vn_vi/hinh-anh-vf6) · [VF 8](https://vinfastauto.com/vn_vi/thong-so-ky-thuat-vf8-kich-thuoc-va-thiet-ke)
+
+Hồ sơ xe do máy chủ quản lý, áp dụng cho cả kế hoạch ban đầu và mỗi lần đổi trạm. Trình duyệt chỉ gửi mã xe. API cũ không truyền lựa chọn tiếp tục dùng cấu hình tham chiếu 55 kWh.
 
 | Phiên bản dùng trong PoC | Pin khả dụng | Thời gian sạc nhanh 10–70% theo hãng | Công suất trung bình vào pin suy ra |
 | --- | ---: | ---: | ---: |
