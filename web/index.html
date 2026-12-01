@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#143a32">
+  <title>Dặm điện · Trợ lý hành trình</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap masthead">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Dặm điện</div>
+    <div class="local"><span aria-hidden="true"></span> PoC cục bộ</div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="page-title"><div><p class="eyebrow">TRỢ LÝ XE ĐIỆN</p><h1>Hành trình của bạn</h1></div>
+    <button id="focus-toggle" type="button" class="quiet" hidden aria-pressed="false">Chế độ lái xe</button>
+  </div>
+  <p id="error" role="alert" hidden></p>
+  <p id="connection" role="status" hidden></p>
+  <noscript><p>Hãy bật JavaScript để lập hành trình trong trình duyệt.</p></noscript>
+  <div class="workspace">
+    <section class="route-panel" aria-labelledby="route-heading">
+      <div class="map-head">
+        <div class="map-tag"><span class="route-key"></span>Sơ đồ tuyến</div>
+        <h2 id="route-heading">Đang tải hành lang…</h2>
+      </div>
+      <div class="canvas-wrap"><canvas id="route-map" role="img" aria-label="Sơ đồ hành lang thử nghiệm"></canvas></div>
+      <div class="map-legend"><span><i class="dot endpoint"></i> Đầu tuyến</span><span><i class="dot station"></i> Trạm mô phỏng</span><span id="selected-legend" hidden><i class="dot selected"></i> Điểm sạc đã chọn</span></div>
+      <div class="route-metrics">
+        <div><span>Quãng đường</span><strong id="distance">—</strong></div>
+        <div><span>Dọc tuyến</span><strong id="stations">—</strong></div>
+        <div><span>Dự phòng tối thiểu</span><strong>10<small>%</small></strong></div>
+      </div>
+    </section>
+    <section class="settings surface" aria-labelledby="setup-heading">
+      <h2 id="setup-heading">Thiết lập chuyến đi</h2>
+      <form id="setup">
+        <label for="soc">Pin khi xuất phát</label>
+        <div class="soc-row"><div class="battery-icon" aria-hidden="true"></div><output for="soc" id="soc-readout">58%</output></div>
+        <input id="soc" name="soc" type="range" min="10" max="100" step="1" value="58">
+        <div class="range-ends"><span>10%</span><span>100%</span></div>
+        <fieldset><legend>Thời tiết giả lập</legend><div class="segmented">
+          <label><input type="radio" name="weather" value="dry" checked><span>Trời khô</span></label>
+          <label><input type="radio" name="weather" value="rain"><span>Trời mưa</span></label>
+        </div></fieldset>
+        <button class="primary full" type="submit" id="create" disabled>Lập kế hoạch sạc</button>
+      </form>
+    </section>
+  </div>
+
+  <section id="trip" class="surface trip" aria-labelledby="trip-title" hidden>
+    <div class="section-head"><div><p class="eyebrow" id="trip-status"></p><h2 id="trip-title" tabindex="-1"></h2></div><button id="refresh" class="quiet" type="button">Làm mới</button></div>
+    <p class="trip-message" id="trip-message" role="status"></p>
+    <dl class="trip-metrics" id="trip-metrics"></dl>
+    <div id="review" class="review" hidden>
+      <strong>Duyệt thay đổi lộ trình</strong>
+      <p id="review-detail"></p>
+      <div class="actions"><button type="button" class="primary" id="accept">Duyệt phương án</button><button type="button" class="quiet" id="reject">Từ chối</button></div>
+    </div>
+    <ol id="legs" class="legs" aria-label="Các chặng còn lại"></ol>
+    <details id="simulator" class="extras"><summary>Mô phỏng diễn biến chuyến đi</summary>
+      <div class="event-tools">
+        <button type="button" data-event="advance">Đến điểm kế tiếp</button>
+        <button type="button" data-event="full">Trạm đầy</button>
+        <button type="button" data-event="offline">Trạm hỏng</button>
+        <button type="button" data-event="drain">Pin tụt nhanh</button>
+        <button type="button" data-event="traffic">Kẹt đường</button>
+        <button type="button" data-event="outage">Mất kết nối trạm</button>
+      </div>
+      <p class="feed-note">Khi mất dữ liệu trạm, trợ lý chỉ xét chặng đi thẳng đến đích còn đủ pin dự phòng.</p>
+    </details>
+  </section>
+  <section class="surface assistant-box" aria-labelledby="ask-title">
+    <div><p class="eyebrow">TRỢ LÝ HÀNH TRÌNH</p><h2 id="ask-title">Bạn cần biết gì?</h2></div>
+    <form id="ask"><label class="sr-only" for="question">Câu hỏi về hành trình</label><input type="text" id="question" maxlength="240" placeholder="Ví dụ: Khi đến trạm còn bao nhiêu pin?" required><button class="quiet" type="submit">Hỏi trợ lý</button></form>
+    <p id="answer" class="answer" role="status" hidden></p>
+  </section>
+  <footer><span class="brand footer-brand"><span class="mini-mark" aria-hidden="true"></span>Dặm điện</span>
+    <p id="source">Tuyến thử nghiệm dùng địa danh thật. Pin, thời tiết và vận hành trụ sạc được mô phỏng.</p>
+  </footer>
+</main>
+</body>
+</html>
