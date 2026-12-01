@@ -7,6 +7,8 @@ from contextlib import closing
 from pathlib import Path
 
 from .planner import plan
+from .routes import preview
+from .vehicles import REFERENCE, VEHICLES
 
 
 class Problem(Exception):
@@ -25,31 +27,53 @@ def create_schema(db):
 
 
 class Trips:
-    def __init__(self, path, corridor):
+    def __init__(self, path, routes):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.corridor = corridor
+        self.routes = routes
+        self.corridor = routes.legacy
         with closing(sqlite3.connect(self.path)) as db, db:
             create_schema(db)
 
     def calculate(self, trip):
+        route = self.routes.select(trip["origin"], trip["destination"]) if "origin" in trip else self.corridor
         statuses = trip["statuses"]
         if not trip["feed_available"]:
             # Unknown occupancy cannot support a proposed stop.
-            statuses = {n["id"]: "offline" for n in self.corridor["nodes"] if n["charger_kw"] > 0}
-        return plan(self.corridor, soc=trip["soc"], start_id=trip["checkpoint"],
-                    weather=trip["weather"], statuses=statuses, traffic=trip["traffic"])
+            statuses = {n["id"]: "offline" for n in route["nodes"] if n["charger_kw"] > 0}
+        return plan(route, soc=trip["soc"], start_id=trip["checkpoint"],
+                    weather=trip["weather"], statuses=statuses, traffic=trip["traffic"],
+                    vehicle=VEHICLES.get(trip.get("vehicle_id"), REFERENCE))
 
-    def create(self, owner, body):
-        fields(body, ("soc", "weather"))
+    def inputs(self, body):
+        fields(body, ("soc", "weather"), ("origin", "destination", "vehicle_id"))
         soc = body["soc"]
         if type(soc) not in (float, int) or not math.isfinite(soc) or not 0 <= soc <= 100:
             raise Problem(400, "Mức pin phải từ 0 đến 100%.")
         if body["weather"] not in ("dry", "rain"):
             raise Problem(400, "Chọn thời tiết khô ráo hoặc mưa.")
-        trip = dict(id=secrets.token_urlsafe(18), revision=1, checkpoint="start", soc=soc,
+        vid = body.get("vehicle_id", "reference")
+        if type(vid) is not str or (vid != "reference" and vid not in VEHICLES):
+            raise Problem(400, "Mẫu xe chưa có hồ sơ.")
+        origin, dest = body.get("origin", "start"), body.get("destination", "end")
+        try:
+            route = self.routes.select(origin, dest)
+        except ValueError as error:
+            raise Problem(400, str(error)) from None
+        return route, VEHICLES.get(vid, REFERENCE)
+
+    def preview(self, body):
+        route, vehicle = self.inputs(body)
+        return preview(route, vehicle, body["soc"], body["weather"])
+
+    def create(self, owner, body):
+        route, vehicle = self.inputs(body)
+        trip = dict(id=secrets.token_urlsafe(18), revision=1, checkpoint=route["nodes"][0]["id"], soc=body["soc"],
                     weather=body["weather"], statuses={}, traffic=False, feed_available=True,
                     active=None, proposal=None)
+        if set(body) - {"soc", "weather"}:
+            trip.update(origin=route["nodes"][0]["id"], destination=route["nodes"][-1]["id"],
+                        vehicle_id=vehicle.id, initial_soc=body["soc"])
         result = self.calculate(trip)
         trip.update(state="active" if result["safe"] else "blocked",
                     active=result if result["safe"] else None, message=result["message"])

@@ -1,9 +1,9 @@
 """Fastest allowed charging schedule on one ordered corridor, with conservative energy accounting."""
 import math
 from dataclasses import dataclass
+from .vehicles import REFERENCE
 
 RESERVE = 100  # tenths of one percent
-PACK_KWH = 55
 
 
 def station_feed(nodes, statuses):
@@ -14,29 +14,31 @@ def station_feed(nodes, statuses):
     return {n["id"]: statuses.get(n["id"], "available") for n in nodes if n["charger_kw"] > 0}
 
 
-def estimate_segments(nodes, weather, traffic):
+def estimate_segments(nodes, weather, traffic, vehicle=REFERENCE):
     cumulative_energy = [0]
     cumulative_time = [0.0]
     for a, b in zip(nodes, nodes[1:]):
         km = b["km"] - a["km"]
         climb = b.get("ascent_m", max(0, b["elevation_m"] - a["elevation_m"]))
-        # 1,900 kg reference vehicle, 85% uphill drivetrain efficiency. No regen credit.
-        kwh = km * .18 * (1.16 if weather == "rain" else 1) * (1.15 if traffic else 1)
-        kwh += 1900 * 9.81 * climb / (3_600_000 * .85)
-        energy = math.ceil(kwh * 1.08 / PACK_KWH * 1000)
+        highway = min(km, max(0, b.get("highway_km", 0)))
+        kwh = ((km-highway) * vehicle.consumption_kwh_100km + highway * vehicle.highway_kwh_100km) / 100
+        kwh *= (1.16 if weather == "rain" else 1) * (1.15 if traffic else 1)
+        kwh += vehicle.loaded_kg * 9.81 * climb / (3_600_000 * .85)
+        energy = math.ceil(kwh * 1.08 / vehicle.battery_kwh * 1000)
         cumulative_energy.append(cumulative_energy[-1] + energy)
         minutes = b.get("segment_drive_min", km / 65 * 60)
         cumulative_time.append(cumulative_time[-1] + minutes * (1.45 if traffic else 1) * (1.07 if weather == "rain" else 1))
     return cumulative_energy, cumulative_time
 
 
-def charging_minutes(arrival, target, charger_kw):
+def charging_minutes(arrival, target, charger_kw, vehicle):
     if arrival == target:
         return 0
     # Rated DC input capped by the example vehicle; above 80% taper to half power.
     low = max(0, min(target, 800) - arrival)
     high = target - arrival - low
-    return 4 + math.ceil((low + 2 * high) / 1000 * PACK_KWH * 60 / (min(110, charger_kw) * .9))
+    return 4 + math.ceil((low + 2 * high) / 1000 * vehicle.battery_kwh * 60 /
+                         min(vehicle.charging_kw, charger_kw * .9))
 
 
 @dataclass
@@ -46,7 +48,7 @@ class Path:
     stops: list
 
 
-def best_schedule(nodes, battery, feed, segments):
+def best_schedule(nodes, battery, feed, segments, vehicle):
     energies, times = segments
     states = [{} for _ in nodes]
     states[0][battery] = Path(0, [], [])
@@ -63,7 +65,7 @@ def best_schedule(nodes, battery, feed, segments):
                 targets.update(range(50, 1001, 50))
                 targets.update(RESERVE + e - energies[i] for e in energies[i + 1:])
             for target in sorted(t for t in targets if arrival <= t <= 1000):
-                charge = charging_minutes(arrival, target, node["charger_kw"])
+                charge = charging_minutes(arrival, target, node["charger_kw"], vehicle)
                 queue = 18 if charge and state == "busy" else 0
                 stop = dict(id=node["id"], name=node["name"], charge_min=charge, queue_min=queue,
                             arrival_soc=arrival / 10, departure_soc=target / 10) if charge else None
@@ -105,7 +107,7 @@ def guard_reserve(path, battery):
 TOOLS = {fn.__name__: fn for fn in (station_feed, estimate_segments, best_schedule, match_amenities, guard_reserve)}
 
 
-def plan(corridor, *, soc=58, weather="dry", start_id="start", statuses=None, traffic=False):
+def plan(corridor, *, soc=58, weather="dry", start_id="start", statuses=None, traffic=False, vehicle=REFERENCE):
     if type(soc) not in (int, float) or not math.isfinite(soc) or not 0 <= soc <= 100:
         raise ValueError("invalid SOC")
     nodes = corridor["nodes"]
@@ -121,9 +123,9 @@ def plan(corridor, *, soc=58, weather="dry", start_id="start", statuses=None, tr
 
     feed = call("station_feed", nodes, {} if statuses is None else statuses)
     remaining = nodes[indices[start_id]:]
-    segments = call("estimate_segments", remaining, weather, traffic)
+    segments = call("estimate_segments", remaining, weather, traffic, vehicle)
     battery = math.floor(soc * 10)
-    path = call("best_schedule", remaining, battery, feed, segments) if battery >= RESERVE else None
+    path = call("best_schedule", remaining, battery, feed, segments, vehicle) if battery >= RESERVE else None
     safe = call("guard_reserve", path, battery)
     result = dict(safe=safe, message="Chưa đủ dự phòng 10% cho hành trình này.", legs=[], stops=[],
                   total_min=0, min_soc=battery / 10, trace=trace)
