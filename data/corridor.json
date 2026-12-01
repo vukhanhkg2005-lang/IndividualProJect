@@ -1,0 +1,431 @@
+{
+  "title": "TP.HCM – Phan Thiết",
+  "fetched_utc": "2026-12-01T08:28:17.220331+00:00",
+  "nodes": [
+    {
+      "id": "start",
+      "name": "TP.HCM",
+      "lat": 10.7764,
+      "lon": 106.6983,
+      "charger_kw": 0,
+      "station_source": null,
+      "station_location": "endpoint",
+      "amenities": [],
+      "km": 0,
+      "ascent_m": 0,
+      "segment_drive_min": 0,
+      "elevation_m": 14.0
+    },
+    {
+      "id": "thaodien",
+      "name": "Thảo Điền",
+      "lat": 10.802442,
+      "lon": 106.741565,
+      "charger_kw": 60,
+      "station_source": null,
+      "station_location": "simulated",
+      "amenities": [
+        {
+          "name": "McDonald's",
+          "kind": "fast_food",
+          "walk_min": 1,
+          "visit_min": 9,
+          "source": "https://www.openstreetmap.org/node/6908027803"
+        },
+        {
+          "name": "WinMart",
+          "kind": "supermarket",
+          "walk_min": 1,
+          "visit_min": 8,
+          "source": "https://www.openstreetmap.org/node/4531687689"
+        },
+        {
+          "name": "Lotteria",
+          "kind": "fast_food",
+          "walk_min": 1,
+          "visit_min": 9,
+          "source": "https://www.openstreetmap.org/node/6907910710"
+        },
+        {
+          "name": "Chảo Cá",
+          "kind": "restaurant",
+          "walk_min": 2,
+          "visit_min": 20,
+          "source": "https://www.openstreetmap.org/node/12813469646"
+        },
+        {
+          "name": "Matsuri Japanese Restaurant - Thảo Điền",
+          "kind": "restaurant",
+          "walk_min": 2,
+          "visit_min": 20,
+          "source": "https://www.openstreetmap.org/node/12503916618"
+        },
+        {
+          "name": "Trống Cơm",
+          "kind": "restaurant",
+          "walk_min": 3,
+          "visit_min": 20,
+          "source": "https://www.openstreetmap.org/node/12813469668"
+        }
+      ],
+      "km": 7.93,
+      "segment_drive_min": 10.738,
+      "elevation_m": 4.0,
+      "ascent_m": 0
+    },
+    {
+      "id": "thuduc",
+      "name": "Thủ Đức",
+      "lat": 10.841321,
+      "lon": 106.807537,
+      "charger_kw": 45,
+      "station_source": "https://raw.githubusercontent.com/openchargemap/ocm-export/8e3bedca48ca94807d96b2f5e7ee02cffe63ae54/data/VN/OCM-461659.json",
+      "station_location": "ocm",
+      "amenities": [],
+      "km": 20.522,
+      "segment_drive_min": 15.278,
+      "elevation_m": 4.0,
+      "ascent_m": 27.0
+    },
+    {
+      "id": "longthanh",
+      "name": "Long Thành",
+      "lat": 10.787234,
+      "lon": 106.949777,
+      "charger_kw": 65,
+      "station_source": null,
+      "station_location": "simulated",
+      "amenities": [
+        {
+          "name": "Công viên Trung tâm Long Thành",
+          "kind": "park",
+          "walk_min": 1,
+          "visit_min": 8,
+          "source": "https://www.openstreetmap.org/way/529144428"
+        }
+      ],
+      "km": 49.833,
+      "segment_drive_min": 28.457,
+      "elevation_m": 18.0,
+      "ascent_m": 16.0
+    },
+    {
+      "id": "longkhanh",
+      "name": "Long Khánh",
+      "lat": 10.931623,
+      "lon": 107.244586,
+      "charger_kw": 80,
+      "station_source": null,
+      "station_location": "simulated",
+      "amenities": [
+        {
+          "name": "Công viên Phường Xuân An",
+          "kind": "park",
+          "walk_min": 1,
+          "visit_min": 8,
+          "source": "https://www.openstreetmap.org/way/530247697"
+        }
+      ],
+      "km": 93.628,
+      "segment_drive_min": 32.867,
+      "elevation_m": 174.0,
+      "ascent_m": 190.0
+    },
+    {
+      "id": "xuanloc",
+      "name": "Xuân Lộc",
+      "lat": 10.9282,
+      "lon": 107.403,
+      "charger_kw": 65,
+      "station_source": null,
+      "station_location": "simulated",
+      "amenities": [],
+      "km": 114.754,
+      "segment_drive_min": 17.662,
+      "elevation_m": 175.0,
+      "ascent_m": 57.0
+    },
+    {
+      "id": "tannghia",
+      "name": "Tân Nghĩa",
+      "lat": 10.832,
+      "lon": 107.586,
+      "charger_kw": 50,
+      "station_source": null,
+      "station_location": "simulated",
+      "amenities": [],
+      "km": 142.343,
+      "segment_drive_min": 22.377,
+      "elevation_m": 63.0,
+      "ascent_m": 0
+    },
+    {
+      "id": "end",
+      "name": "Phan Thiết",
+      "lat": 10.928,
+      "lon": 108.1021,
+      "charger_kw": 0,
+      "station_source": null,
+      "station_location": "endpoint",
+      "amenities": [],
+      "km": 205.685,
+      "segment_drive_min": 48.562,
+      "elevation_m": 11.0,
+      "ascent_m": 52.0
+    }
+  ],
+  "geometry": [
+    [
+      106.698355,
+      10.776459
+    ],
+    [
+      106.721121,
+      10.797778
+    ],
+    [
+      106.746133,
+      10.802228
+    ],
+    [
+      106.74181,
+      10.802494
+    ],
+    [
+      106.754155,
+      10.806066
+    ],
+    [
+      106.77308,
+      10.847839
+    ],
+    [
+      106.787535,
+      10.85777
+    ],
+    [
+      106.807741,
+      10.840787
+    ],
+    [
+      106.811103,
+      10.838883
+    ],
+    [
+      106.805073,
+      10.830845
+    ],
+    [
+      106.790923,
+      10.820049
+    ],
+    [
+      106.792475,
+      10.79136
+    ],
+    [
+      106.797245,
+      10.795005
+    ],
+    [
+      106.847445,
+      10.785963
+    ],
+    [
+      106.890632,
+      10.786274
+    ],
+    [
+      106.959718,
+      10.764751
+    ],
+    [
+      106.949815,
+      10.787158
+    ],
+    [
+      106.959538,
+      10.764702
+    ],
+    [
+      107.004138,
+      10.774105
+    ],
+    [
+      107.044432,
+      10.798306
+    ],
+    [
+      107.143698,
+      10.889983
+    ],
+    [
+      107.163,
+      10.913275
+    ],
+    [
+      107.168423,
+      10.94181
+    ],
+    [
+      107.235728,
+      10.941384
+    ],
+    [
+      107.244674,
+      10.931804
+    ],
+    [
+      107.252969,
+      10.934217
+    ],
+    [
+      107.272867,
+      10.900409
+    ],
+    [
+      107.386769,
+      10.907863
+    ],
+    [
+      107.398594,
+      10.913224
+    ],
+    [
+      107.403,
+      10.928199
+    ],
+    [
+      107.421536,
+      10.916121
+    ],
+    [
+      107.429249,
+      10.883664
+    ],
+    [
+      107.487415,
+      10.863326
+    ],
+    [
+      107.494578,
+      10.850399
+    ],
+    [
+      107.507867,
+      10.846514
+    ],
+    [
+      107.514439,
+      10.835464
+    ],
+    [
+      107.571602,
+      10.815718
+    ],
+    [
+      107.5801,
+      10.832892
+    ],
+    [
+      107.585965,
+      10.832541
+    ],
+    [
+      107.601488,
+      10.845823
+    ],
+    [
+      107.633452,
+      10.842195
+    ],
+    [
+      107.648131,
+      10.863142
+    ],
+    [
+      107.675412,
+      10.858492
+    ],
+    [
+      107.714133,
+      10.861846
+    ],
+    [
+      107.769633,
+      10.858225
+    ],
+    [
+      107.863383,
+      10.87332
+    ],
+    [
+      107.92541,
+      10.899801
+    ],
+    [
+      107.974989,
+      10.936046
+    ],
+    [
+      107.986564,
+      10.917155
+    ],
+    [
+      108.042111,
+      10.927056
+    ],
+    [
+      108.065099,
+      10.926463
+    ],
+    [
+      108.087788,
+      10.918974
+    ],
+    [
+      108.102467,
+      10.927866
+    ]
+  ],
+  "sources": [
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.73290,10.79340,106.75090,10.81140",
+      "sha256": "8d0a0dc8c0bbdaa47fd58cc353cf99e31a9cc18977bddfc387c0380504c192b9"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/openchargemap/ocm-export/8e3bedca48ca94807d96b2f5e7ee02cffe63ae54/data/VN/OCM-461659.json",
+      "sha256": "a61f273a9c503a90465529f426236d13dea8836d87b129c6b305935ef6f5cd7b"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.79854,10.83232,106.81654,10.85032",
+      "sha256": "df7ab3f6f0f594e5a7ea24aaae000d9d37566c90822be57495b65507f5d03778"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=106.93840,10.78020,106.95640,10.79820",
+      "sha256": "690ee6acf5e64aaec92f088beb4f80e8cda297857000065c5d88df218cdfe903"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=107.23520,10.92290,107.25320,10.94090",
+      "sha256": "910e9c75d2c0738e2f823e00387c27894fc4ff2304f8c042e60a9ad2dc91a175"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=107.39400,10.91920,107.41200,10.93720",
+      "sha256": "b7c95f4940f612a142393f2561a8071015004e1f0d92fdcd76ceb2c7ed790cb2"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=107.57700,10.82300,107.59500,10.84100",
+      "sha256": "c0104e9d3b3e9388a88fef592c5b7856fcd95cba7bb12fe6cfb9e1de82a045a6"
+    },
+    {
+      "url": "https://router.project-osrm.org/route/v1/driving/106.6983,10.7764;106.741565,10.802442;106.807537,10.841321;106.949777,10.787234;107.244586,10.931623;107.403,10.9282;107.586,10.832;108.1021,10.928?steps=true&geometries=geojson&overview=simplified",
+      "sha256": "ae36c5d0b2c1ebb2d276428bdacb324e9a8df95ceab271d45f237c52c7c121fd"
+    },
+    {
+      "url": "https://api.open-meteo.com/v1/elevation?latitude=10.776459,10.781733,10.789004,10.798296,10.801088,10.802494,10.808595,10.829568,10.849046,10.854375,10.840787,10.805183,10.789226,10.786554,10.770417,10.787158,10.77743,10.825171,10.880713,10.942244,10.931804,10.909141,10.902833,10.905933,10.907981,10.928199,10.890636,10.868993,10.844955,10.823358,10.832541,10.858629,10.864842,10.89292,10.920275,10.927866&longitude=106.698355,106.707149,106.715872,106.724994,106.739252,106.74181,106.755848,106.762654,106.774002,106.792831,106.807741,106.792059,106.830548,106.883006,106.935975,106.949815,107.010858,107.074331,107.130698,107.172014,107.244674,107.26763,107.300455,107.339388,107.377961,107.403,107.426706,107.470073,107.509129,107.551906,107.585965,107.681134,107.795405,107.906611,107.994964,108.102467",
+      "sha256": "eeb80b47a90f9a4e6915125bdf576f195fd53f9c54695d421c28cf59d8eaa1bd"
+    }
+  ],
+  "attribution": "© OpenStreetMap contributors, ODbL. Open Charge Map Contributors, CC BY 4.0. Elevation: Copernicus DEM GLO-90 via Open-Meteo.",
+  "simulation": "All charging powers, occupancy, weather scenarios and visit/walk durations are simulated."
+}
