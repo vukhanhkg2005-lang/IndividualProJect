@@ -1,0 +1,14 @@
+{
+  "scenario": "58% dry, first stop full",
+  "scope": "loopback POST event through parsed HITL JSON; includes SQLite commit; excludes UI polling and rendering",
+  "python": "3.14.8",
+  "os": "Windows",
+  "warmups": 3,
+  "requests": 35,
+  "successful": 35,
+  "failures": [],
+  "p50_ms": 10.59,
+  "p95_ms": 29.8,
+  "min_ms": 9.52,
+  "max_ms": 32.63
+}
