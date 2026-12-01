@@ -24,6 +24,7 @@
     const select = host.querySelector("select");
     const car = host.querySelector(".vg-car");
     const source = host.querySelector(".vg-source");
+    const sheen = host.querySelector(".vg-sheen");
     const spec = host.querySelector(".vg-spec");
     for (const vehicle of valid) select.add(new Option(vehicle.name, vehicle.id));
     select.value = selectedId;
@@ -34,14 +35,12 @@
       const vehicle = valid.find(item => item.id === selectedId);
       car.src = pictures[selectedId].src;
       car.alt = vehicle.name + " nhìn từ phía trước";
+      sheen.style.setProperty("--vg-mask", `url("${pictures[selectedId].src}")`);
       source.href = pictures[selectedId].source;
       spec.textContent = `Pin khả dụng ${number(vehicle.battery_kwh)} kWh · Sạc nhanh trung bình 10–70% ≈ ${number(vehicle.charging_kw)} kW.`;
       const rates = document.createElement("div");
       rates.textContent = `Mô phỏng đường thường ${number(vehicle.consumption_kwh_100km)} · cao tốc ${number(vehicle.highway_kwh_100km)} kWh/100 km.`;
       spec.append(rates);
-      host.querySelector(".vg-stage").classList.remove("vg-reveal");
-      void host.querySelector(".vg-stage").offsetWidth;
-      host.querySelector(".vg-stage").classList.add("vg-reveal");
     };
     select.addEventListener("change", () => {
       setVehicle();

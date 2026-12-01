@@ -30,8 +30,7 @@
 .vg-stage{height:clamp(185px,52vw,246px);display:grid;place-items:end center;background:radial-gradient(ellipse 54% 19% at 50% 88%,#c7b18438,transparent),radial-gradient(ellipse at 50% 40%,#434449,#212328 72%,#14161a);position:relative}
 .vg-stage:after{content:"";position:absolute;bottom:7%;left:16%;width:68%;height:9%;background:#0009;filter:blur(16px);border-radius:50%}
 .vg-car{position:absolute;z-index:1;inset:4% 3% 6%;display:block;width:94%;height:90%;object-fit:contain;filter:drop-shadow(0 15px 12px #0009)}
-.vg-sheen{position:absolute;z-index:2;inset:-20%;pointer-events:none;opacity:0;background:linear-gradient(105deg,transparent 39%,#ffffff05 47%,#ffffff47 50%,#ffffff08 53%,transparent 61%);transform:translateX(-125%);mix-blend-mode:screen}
-.vg-reveal .vg-sheen{animation:vg-light-sweep 1.5s ease-out .15s both}
-@keyframes vg-light-sweep{0%{opacity:0;transform:translateX(-125%)}22%{opacity:.72}72%{opacity:.72}100%{opacity:0;transform:translateX(125%)}}
+.vg-sheen{position:absolute;z-index:2;inset:4% 3% 6%;pointer-events:none;background:linear-gradient(105deg,transparent 29%,#ffffff05 43%,#ffffff7a 50%,#ffffff0b 57%,transparent 71%);background-size:230% 100%;background-position:130% 0;mix-blend-mode:screen;mask-image:var(--vg-mask);-webkit-mask-image:var(--vg-mask);mask-size:contain;-webkit-mask-size:contain;mask-position:center;-webkit-mask-position:center;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat;animation:vg-light-sweep 7s ease-in-out infinite}
+@keyframes vg-light-sweep{0%,21%{opacity:0;background-position:130% 0}27%{opacity:.65}45%{opacity:.65}53%,100%{opacity:0;background-position:-130% 0}}
 .vg-source{color:#d8b580;text-underline-offset:3px}
-@media(prefers-reduced-motion:reduce){.vg-reveal .vg-sheen{animation:none}}
+@media(prefers-reduced-motion:reduce){.vg-sheen{animation:none;opacity:0}}
