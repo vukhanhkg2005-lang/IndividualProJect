@@ -13,6 +13,7 @@ window.stationExplorer = (() => {
   const state = { category: "all", search: "", selectedPlace: null, userPickedStation: false, plan: null };
   const view = {};
   let map, tiles, background, streets, poiMarkers, routeLayer, stationMarkers, station, stations, dataset, resize;
+  let denseRegion = false;
   const pins = new Map();
   const listButtons = new Map();
 
@@ -119,6 +120,13 @@ window.stationExplorer = (() => {
       const coords = lineCoordinates(street.points);
       if (coords.length < 2) continue;
       const major = majorRoads.has(street.kind);
+      if (denseRegion) {
+        const line = L.polyline(coords, { color: major ? "#8d775d" : "#62645f",
+          weight: major ? 2.2 : 1.2, opacity: major ? .75 : .5,
+          interactive: Boolean(street.name), pane: "localStreets" }).addTo(streets);
+        if (street.name) line.bindTooltip(make("span", street.name), { sticky: true, className: "sx-label" });
+        continue;
+      }
       L.polyline(coords, { color: major ? "#595044" : "#373b3d", weight: major ? 6 : 3.5,
         opacity: .9, interactive: false, pane: "localStreets" }).addTo(streets);
       const centerLine = L.polyline(coords, { color: major ? "#9f8261" : "#777977", weight: major ? 3.5 : 1.6,
@@ -155,6 +163,9 @@ window.stationExplorer = (() => {
   }
 
   function choosePlace(index, fromMarker) {
+    if (!pins.has(index) && listButtons.has(index)) {
+      makePlaceMarker(localData().places[index], index).addTo(poiMarkers);
+    }
     if (!pins.has(index)) return;
     state.selectedPlace = index;
     const pin = pins.get(index);
@@ -172,6 +183,16 @@ window.stationExplorer = (() => {
     pin.openPopup();
   }
 
+  function makePlaceMarker(place, index) {
+    const kind = Object.hasOwn(glyphs, place.category) ? place.category : "rest";
+    const pin = L.marker([place.lat, place.lon], {
+      icon: makePin(glyphs[kind], "sx-poi sx-" + kind), title: place.name, alt: place.name
+    }).bindPopup(placePopup(place), { closeButton: true, autoPan: false });
+    pin.on("click", () => choosePlace(index, true));
+    pins.set(index, pin);
+    return pin;
+  }
+
   function renderPlaces() {
     view.list.replaceChildren();
     poiMarkers.clearLayers();
@@ -184,13 +205,12 @@ window.stationExplorer = (() => {
         (state.category === "all" || state.category === place.category))
       .sort((a, b) => Number(visitFits(b.place, stop)) - Number(visitFits(a.place, stop)) ||
         a.place.distance_m - b.place.distance_m);
+    const markerLimit = denseRegion ? 36 : Infinity;
+    const mapIndexes = new Set([...entries].sort((a, b) => a.place.distance_m - b.place.distance_m)
+      .slice(0, markerLimit).map(entry => entry.index));
     for (const { place, index } of entries) {
       const kind = Object.hasOwn(glyphs, place.category) ? place.category : "rest";
-      const pin = L.marker([place.lat, place.lon], {
-        icon: makePin(glyphs[kind], "sx-poi sx-" + kind), title: place.name, alt: place.name
-      }).bindPopup(placePopup(place), { closeButton: true, autoPan: false });
-      pin.addTo(poiMarkers).on("click", () => choosePlace(index, true));
-      pins.set(index, pin);
+      if (mapIndexes.has(index)) makePlaceMarker(place, index).addTo(poiMarkers);
       const row = make("li");
       const entry = button(null, () => choosePlace(index, false), "sx-result");
       const description = make("span", null, "sx-description");
@@ -206,10 +226,11 @@ window.stationExplorer = (() => {
       listButtons.set(index, entry);
     }
     view.meta.textContent = (station.station_location === "ocm" ? "Vị trí theo Open Charge Map" : "Vị trí trạm giả lập") +
-      (stop ? " · Dự kiến sạc " + Math.ceil(stop.charge_min) + " phút" : "") + " · " + entries.length + " địa điểm";
+      (stop ? " · Dự kiến sạc " + Math.ceil(stop.charge_min) + " phút" : "") + " · " + entries.length + " địa điểm" +
+      (entries.length > markerLimit ? " · " + markerLimit + " gần nhất trên bản đồ, chọn từ danh sách để xem thêm" : "");
     if (!entries.length) view.list.append(make("li", (localData().places || []).length ?
       "Chưa có kết quả khớp bộ lọc." : "Bản lưu chưa có tiện ích quanh trạm này.", "sx-empty"));
-    if (pins.has(state.selectedPlace)) choosePlace(state.selectedPlace, true);
+    if (listButtons.has(state.selectedPlace)) choosePlace(state.selectedPlace, true);
     else state.selectedPlace = null;
   }
 
@@ -256,6 +277,7 @@ window.stationExplorer = (() => {
     background = null;
     root.replaceChildren();
     dataset = places || {};
+    denseRegion = corridor.nodes.some(node => node.id.startsWith("vt_"));
     stations = corridor.nodes.filter(n => n.charger_kw > 0 && location(n.lat, n.lon));
     if (!stations.length || !window.L) {
       root.append(make("p", "Chưa tải được bản đồ khu vực trạm.", "sx-empty"));
@@ -332,6 +354,7 @@ window.stationExplorer = (() => {
       };
       background = L.layerGroup().addTo(map);
       for (const [kind, style] of Object.entries(styles)) {
+        if (denseRegion && kind === "road") continue;
         L.geoJSON(dataset.overview, { pane: "regionalBase", interactive: false,
           filter: feature => feature.properties?.kind === kind, style }).addTo(background);
       }
