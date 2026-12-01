@@ -14,7 +14,7 @@ from tempfile import NamedTemporaryFile
 from fetch_corridor import ROOT, meters
 
 OUTPUT = ROOT / "data/places.json"
-RADIUS = 2000
+RADIUS = 2250
 ROAD_TYPES = set(("motorway trunk primary secondary tertiary unclassified residential "
                   "living_street pedestrian service footway path cycleway steps "
                   "motorway_link trunk_link primary_link secondary_link tertiary_link").split())

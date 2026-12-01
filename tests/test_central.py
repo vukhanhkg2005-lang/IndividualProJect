@@ -35,7 +35,7 @@ class CentralCorridorTest(unittest.TestCase):
                 self.assertTrue(s["streets"])
                 self.assertTrue(s["places"])
                 for p in s["places"]:
-                    self.assertLessEqual(p["distance_m"], 2000)
+                    self.assertLessEqual(p["distance_m"], 2250)
                     self.assertTrue(p["source"].startswith("https://www.openstreetmap.org/"))
         for source in route["sources"]:
             self.assertRegex(source["sha256"], r"^[0-9a-f]{64}$")

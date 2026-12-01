@@ -5,8 +5,8 @@ Bốn điểm đi và đến nối ba chặng dọc hành lang qua Bắc Mỹ An
 | Điểm | Đối tượng công khai | Trạm và bản đồ tiện ích |
 | --- | --- | --- |
 | Đà Nẵng | [Chợ Hàn](https://www.openstreetmap.org/way/204885903) | Điểm đầu/cuối |
-| Bắc Mỹ An | [Chợ Bắc Mỹ An](https://www.openstreetmap.org/way/118614280) | Trạm giả lập 60 kW, 546 tiện ích OSM trong 2 km |
-| Ngũ Hành Sơn | [Chợ Non Nước](https://www.openstreetmap.org/way/1326324217) | Trạm giả lập 50 kW, 36 tiện ích OSM trong 2 km |
+| Bắc Mỹ An | [Chợ Bắc Mỹ An](https://www.openstreetmap.org/way/118614280) | Trạm giả lập 60 kW, 618 tiện ích OSM trong 2,25 km |
+| Ngũ Hành Sơn | [Chợ Non Nước](https://www.openstreetmap.org/way/1326324217) | Trạm giả lập 50 kW, 41 tiện ích OSM trong 2,25 km |
 | Hội An | [Chợ Hội An](https://www.openstreetmap.org/way/35952504) | Điểm đầu/cuối |
 
 Trình tải lấy tâm xấp xỉ từ các đỉnh OSM của từng chợ. OSRM đưa các tâm về đường xe chạy và tính lộ trình riêng cho từng chiều. Địa điểm thật được dùng để neo bản đồ; trạng thái, công suất và sự hiện diện của trụ sạc đều thuộc kịch bản. Nguồn chưa xác nhận quyền đỗ xe hay tiếp cận khi chợ hoạt động. Tại Đà Nẵng – Hội An, xe với mức pin cao có thể hoàn thành toàn tuyến mà không cần sạc.

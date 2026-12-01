@@ -32,6 +32,6 @@ Tầm đi hiển thị lấy phần pin trên 10% chia cho tiêu hao trung bình
 
 ## Bản đồ local
 
-12 mốc chọn điểm đi/đến gồm 8 mốc ở miền Nam và 4 mốc miền Trung. Mỗi khu vực có dữ liệu đường cho hai chiều; UI chỉ cho ghép các mốc trong cùng khu vực. Có 878 địa điểm OSM có tên trong bán kính 2 km quanh 8 vị trí sạc được khảo sát, gồm 823 điểm ăn uống/mua thực phẩm, 36 điểm vui chơi và 19 điểm nghỉ. Tại hai trạm chưa có tiện ích phù hợp, giao diện hiện trạng thái thiếu dữ liệu.
+12 mốc chọn điểm đi/đến gồm 8 mốc ở miền Nam và 4 mốc miền Trung. Mỗi khu vực có dữ liệu đường cho hai chiều; UI chỉ cho ghép các mốc trong cùng khu vực. Có 989 địa điểm OSM có tên trong bán kính 2,25 km quanh 8 vị trí sạc được khảo sát, gồm 928 điểm ăn uống/mua thực phẩm, 38 điểm vui chơi và 23 điểm nghỉ. Tại hai trạm chưa có tiện ích phù hợp, giao diện hiện trạng thái thiếu dữ liệu.
 
 Leaflet 1.9.4 đi kèm mã nguồn và giấy phép BSD. Bản nền offline dùng đường chi tiết OSM ở khu vực trạm và 373 đối tượng bản đồ khu vực từ Natural Earth. Công cụ tạo bản nền là `scripts/fetch_overview.py` (Shapely và pyshp chỉ cần lúc chuẩn bị dữ liệu). Lớp ảnh OSM trực tuyến được tải khi người dùng bấm bật. [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) · [Chính sách bản đồ OSM](https://operations.osmfoundation.org/policies/tiles/)
