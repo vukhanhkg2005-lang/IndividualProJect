@@ -1,0 +1,134 @@
+"""Fastest allowed charging schedule on one ordered corridor, with conservative energy accounting."""
+import math
+from dataclasses import dataclass
+
+RESERVE = 100  # tenths of one percent
+PACK_KWH = 55
+
+
+def station_feed(nodes, statuses):
+    valid = {"available", "busy", "full", "offline"}
+    if not isinstance(statuses, dict) or any(k not in {n["id"] for n in nodes} or v not in valid
+                                             for k, v in statuses.items()):
+        raise ValueError("invalid station feed")
+    return {n["id"]: statuses.get(n["id"], "available") for n in nodes if n["charger_kw"] > 0}
+
+
+def estimate_segments(nodes, weather, traffic):
+    cumulative_energy = [0]
+    cumulative_time = [0.0]
+    for a, b in zip(nodes, nodes[1:]):
+        km = b["km"] - a["km"]
+        climb = b.get("ascent_m", max(0, b["elevation_m"] - a["elevation_m"]))
+        # 1,900 kg reference vehicle, 85% uphill drivetrain efficiency. No regen credit.
+        kwh = km * .18 * (1.16 if weather == "rain" else 1) * (1.15 if traffic else 1)
+        kwh += 1900 * 9.81 * climb / (3_600_000 * .85)
+        energy = math.ceil(kwh * 1.08 / PACK_KWH * 1000)
+        cumulative_energy.append(cumulative_energy[-1] + energy)
+        minutes = b.get("segment_drive_min", km / 65 * 60)
+        cumulative_time.append(cumulative_time[-1] + minutes * (1.45 if traffic else 1) * (1.07 if weather == "rain" else 1))
+    return cumulative_energy, cumulative_time
+
+
+def charging_minutes(arrival, target, charger_kw):
+    if arrival == target:
+        return 0
+    # Rated DC input capped by the example vehicle; above 80% taper to half power.
+    low = max(0, min(target, 800) - arrival)
+    high = target - arrival - low
+    return 4 + math.ceil((low + 2 * high) / 1000 * PACK_KWH * 60 / (min(110, charger_kw) * .9))
+
+
+@dataclass
+class Path:
+    time: float
+    legs: list
+    stops: list
+
+
+def best_schedule(nodes, battery, feed, segments):
+    energies, times = segments
+    states = [{} for _ in nodes]
+    states[0][battery] = Path(0, [], [])
+    for i, node in enumerate(nodes[:-1]):
+        best_faster = math.inf
+        for arrival, path in sorted(states[i].items(), reverse=True):
+            if path.time >= best_faster:
+                continue
+            best_faster = path.time
+            state = feed.get(node["id"])
+            can_charge = state in ("available", "busy")
+            targets = {arrival}
+            if can_charge:
+                targets.update(range(50, 1001, 50))
+                targets.update(RESERVE + e - energies[i] for e in energies[i + 1:])
+            for target in sorted(t for t in targets if arrival <= t <= 1000):
+                charge = charging_minutes(arrival, target, node["charger_kw"])
+                queue = 18 if charge and state == "busy" else 0
+                stop = dict(id=node["id"], name=node["name"], charge_min=charge, queue_min=queue,
+                            arrival_soc=arrival / 10, departure_soc=target / 10) if charge else None
+                for j in range(i + 1, len(nodes)):
+                    dest = nodes[j]
+                    remaining = target - energies[j] + energies[i]
+                    if remaining < RESERVE:
+                        break
+                    if j != len(nodes) - 1 and feed.get(dest["id"]) not in ("available", "busy"):
+                        continue
+                    drive = round(times[j] - times[i], 1)
+                    elapsed = round(path.time + queue + charge + drive, 1)
+                    previous = states[j].get(remaining)
+                    if previous and previous.time <= elapsed:
+                        continue
+                    leg = dict(from_id=node["id"], to_id=dest["id"], km=round(dest["km"] - node["km"], 2),
+                               departure_soc=target / 10, arrival_soc=remaining / 10, drive_min=drive)
+                    states[j][remaining] = Path(elapsed, path.legs + [leg], path.stops + ([stop] if stop else []))
+    if not states[-1]:
+        return None
+    return min(states[-1].items(), key=lambda item: (item[1].time, len(item[1].legs), -item[0]))[1]
+
+
+def match_amenities(stops, nodes):
+    by_id = {n["id"]: n for n in nodes}
+    for stop in stops:
+        options = [a for a in by_id[stop["id"]]["amenities"] if 2*a["walk_min"] + a["visit_min"] <= stop["charge_min"]]
+        best = max(options, key=lambda a: (a["visit_min"], -a["walk_min"]), default=None)
+        stop["amenity"] = best["name"] if best else None
+    return stops
+
+
+def guard_reserve(path, battery):
+    return bool(path is not None and battery >= RESERVE and
+                all(min(l["arrival_soc"], l["departure_soc"]) >= RESERVE / 10 for l in path.legs))
+
+
+# This registry is the planner's complete tool capability set. It has no write or network tool.
+TOOLS = {fn.__name__: fn for fn in (station_feed, estimate_segments, best_schedule, match_amenities, guard_reserve)}
+
+
+def plan(corridor, *, soc=58, weather="dry", start_id="start", statuses=None, traffic=False):
+    if type(soc) not in (int, float) or not math.isfinite(soc) or not 0 <= soc <= 100:
+        raise ValueError("invalid SOC")
+    nodes = corridor["nodes"]
+    indices = {n["id"]: i for i, n in enumerate(nodes)}
+    if start_id not in indices or type(traffic) is not bool or weather not in ("dry", "rain"):
+        raise ValueError("invalid trip inputs")
+    trace = []
+
+    def call(name, *args):
+        result = TOOLS[name](*args)
+        trace.append(name)
+        return result
+
+    feed = call("station_feed", nodes, {} if statuses is None else statuses)
+    remaining = nodes[indices[start_id]:]
+    segments = call("estimate_segments", remaining, weather, traffic)
+    battery = math.floor(soc * 10)
+    path = call("best_schedule", remaining, battery, feed, segments) if battery >= RESERVE else None
+    safe = call("guard_reserve", path, battery)
+    result = dict(safe=safe, message="Chưa đủ dự phòng 10% cho hành trình này.", legs=[], stops=[],
+                  total_min=0, min_soc=battery / 10, trace=trace)
+    if safe:
+        stops = call("match_amenities", path.stops, remaining)
+        result.update(message="Từng chặng giữ đủ dự phòng pin theo mô hình.", legs=path.legs, stops=stops,
+                      total_min=path.time, min_soc=min([battery/10] + [l["arrival_soc"] for l in path.legs]))
+    return result
