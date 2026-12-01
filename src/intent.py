@@ -65,10 +65,19 @@ def answer(text, trip):
         condition = "mưa" if trip["weather"] == "rain" else "khô ráo"
         return f'Đã tính điều kiện {condition}. Dự phòng thấp nhất dự báo {plan["min_soc"]:g}%.'
     if label == "amenity":
+        if not first:
+            return "Chuyến này không cần sạc, bạn có thể đi thẳng tới đích."
         if first and first.get("amenity"):
-            return f'Tại điểm sạc, gợi ý {first["amenity"]}.'[:155]
-        return "Chưa có điểm nghỉ phù hợp với thời gian sạc trên chặng này."
+            return (f'Tại {first["name"]}, sạc khoảng {first["charge_min"]:g} phút. '
+                    f'Bạn có thể ghé {first["amenity"]}; quay lại trước khi sạc xong.')[:160]
+        return (f'Tại {first["name"]}, sạc khoảng {first["charge_min"]:g} phút. '
+                "Chưa có điểm ăn nghỉ phù hợp; hãy ở gần xe.")[:160]
     if label == "charge":
-        return (f'Sạc tại {first["name"]}, khoảng {first["charge_min"]:g} phút.'
-                if first else "Với mức pin dự báo, bạn có thể đi tới đích mà không cần sạc.")
+        if not first:
+            return "Với mức pin dự báo, bạn có thể đi tới đích mà không cần sạc."
+        queue = first.get("queue_min", 0)
+        total = queue + first["charge_min"]
+        wait = f'chờ trụ {queue:g} phút, ' if queue else ""
+        return (f'Tại {first["name"]}: {wait}cắm sạc {first["charge_min"]:g} phút; '
+                f'tổng dừng khoảng {total:g} phút.')[:160]
     return f'Còn khoảng {plan["total_min"]:g} phút và {len(stops)} lần dừng sạc.'
