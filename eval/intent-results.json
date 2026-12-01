@@ -1,0 +1,8 @@
+{
+  "base_examples": 400,
+  "ev_train": 48,
+  "ev_test": 18,
+  "base_correct": 4,
+  "adapted_correct": 16,
+  "seed": 2026
+}
