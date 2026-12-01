@@ -1,6 +1,8 @@
 import unittest
 
 from src.planner import plan
+from src.routes import Routes
+from src.vehicles import VEHICLES
 
 
 def corridor():
@@ -63,3 +65,23 @@ class PlannerTests(unittest.TestCase):
                        dict(weather="storm"), dict(statuses={"a": "guess"}), dict(traffic="yes")]:
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 plan(corridor(), **kwargs)
+
+    def test_shorter_nonfinal_charge_inserts_safe_intermediate_stop(self):
+        route = Routes().select("start", "end")
+        vehicle = VEHICLES["vf5"]
+        baseline = plan(route, soc=25, vehicle=vehicle)
+        self.assertEqual([s["id"] for s in baseline["stops"]], ["thaodien", "longkhanh"])
+        shorter = plan(route, soc=25, vehicle=vehicle,
+                       charge_override={"station_id": "thaodien", "minutes": 10})
+        self.assertTrue(shorter["safe"])
+        self.assertEqual(shorter["stops"][0]["id"], "thaodien")
+        self.assertEqual(shorter["stops"][0]["charge_min"], 10)
+        self.assertTrue(any(s["id"] in {"thuduc", "longthanh"} for s in shorter["stops"]))
+        self.assertGreaterEqual(shorter["min_soc"], 10)
+
+    def test_short_charge_with_no_reachable_intermediate_is_blocked(self):
+        route = Routes().select("start", "end")
+        shorter = plan(route, soc=25, vehicle=VEHICLES["vf5"],
+                       statuses={"thuduc": "offline", "longthanh": "offline"},
+                       charge_override={"station_id": "thaodien", "minutes": 5})
+        self.assertFalse(shorter["safe"])

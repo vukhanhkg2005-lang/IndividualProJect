@@ -23,6 +23,8 @@ flowchart LR
 
 Mỗi sự kiện tạo một giao dịch. Khi điều kiện thay đổi, phương án đang chạy bị đình chỉ ngay. Từ chối đề xuất đưa chuyến về trạng thái dừng. Yêu cầu mang revision cũ trả HTTP 409. Tại mỗi mốc mô phỏng, tài xế có thể tiến một chặng đã duyệt. Trạng thái được phục hồi từ SQLite khi tải lại.
 
+`POST /api/trips/{id}/charge-preview` tính thử thời gian sạc nhưng không ghi chuyến. `POST /api/trips/{id}/charge` tính lại toàn bộ hành trình trong giao dịch SQLite, đưa phương án an toàn sang trạng thái chờ duyệt. Hai API đòi cookie sở hữu chuyến, revision hiện hành, ID của trạm chưa phải lần sạc cuối và số phút nguyên từ 5 đến 120. Planner giữ các lần chỉnh đã được duyệt còn ở phía trước, tự chọn trạm trung gian nếu cần, và chặn phương án dưới 10% pin. Ước tính quãng đường trong thẻ chỉnh sạc dùng suất tiêu hao trung bình của đoạn còn lại; nghiệm thu an toàn dùng năng lượng của từng chặng.
+
 API trả lời câu hỏi chỉ có bộ phân loại tại máy và câu mẫu thuộc hành trình. Không cấu hình nhà cung cấp hội thoại bên ngoài. Các chủ đề chính trị, thể chế, lịch sử lãnh thổ và nội dung ngoài nghiệp vụ không có công cụ trả lời hay truyền dữ liệu tới API Trung Quốc.
 
 Tạo tác pstack và project tham khảo chỉ phục vụ phát triển. Máy chủ chỉ phục vụ tập tệp giao diện cho phép, không công khai checkout hoặc dữ liệu phiên.

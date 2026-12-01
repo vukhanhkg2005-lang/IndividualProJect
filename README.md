@@ -19,6 +19,7 @@ Mở **http://127.0.0.1:8765**. Dừng bằng Ctrl+C. Muốn dùng cổng khác,
 3. Tạo chuyến mới. Thử **Pin tụt nhanh**, **Kẹt đường**, **Trạm hỏng** hoặc **Mất kết nối trạm**. Khi không đủ dự phòng, hệ thống dừng. Từ chối một phương án cũng dừng chuyến.
 4. Hỏi “Pin còn bao nhiêu?”, “Tổng thời gian chờ và sạc?” hoặc “Trong lúc sạc làm gì?” rồi thử **Chế độ lái xe** để xem thông tin ngắn. Dùng cửa sổ riêng tư để kiểm tra việc tách phiên.
 5. Đổi sang khu vực TP.HCM – Vũng Tàu, lập chuyến chiều đi hoặc chiều về. Chọn trạm Bà Rịa trên bản đồ và lọc **Ăn uống**, **Vui chơi** hoặc **Nghỉ ngơi**. Tên địa điểm, quãng đường đi bộ ước tính và thời gian ghé giúp đánh giá khả năng quay lại kịp giờ.
+6. Chọn **TP.HCM – Phan Thiết**, VF 5 Plus, pin **25%**. Kế hoạch có hai lần sạc. Kéo lần sạc Thảo Điền xuống **10 phút**: xem pin nạp thêm, tầm đi và trạm trung gian Long Thành. Bấm **Đề xuất lộ trình mới** rồi **Duyệt phương án**.
 
 ## Chạy lại kiểm thử
 

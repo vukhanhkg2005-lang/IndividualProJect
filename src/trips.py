@@ -6,7 +6,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from .planner import plan
+from .planner import charge_target_for_minutes, estimate_segments, plan
 from .routes import preview
 from .vehicles import REFERENCE, VEHICLES
 
@@ -35,15 +35,66 @@ class Trips:
         with closing(sqlite3.connect(self.path)) as db, db:
             create_schema(db)
 
-    def calculate(self, trip):
+    def calculate(self, trip, charge_override=None):
         route = self.routes.select(trip["origin"], trip["destination"]) if "origin" in trip else self.corridor
         statuses = trip["statuses"]
         if not trip["feed_available"]:
             # Unknown occupancy cannot support a proposed stop.
             statuses = {n["id"]: "offline" for n in route["nodes"] if n["charger_kw"] > 0}
+        active_overrides = trip["active"].get("charge_overrides", {}) if charge_override and trip["active"] else {}
+        remaining_ids = {stop["id"] for stop in trip["active"]["stops"]} if trip["active"] else set()
+        active_overrides = {station: minutes for station, minutes in active_overrides.items()
+                            if station in remaining_ids}
         return plan(route, soc=trip["soc"], start_id=trip["checkpoint"],
                     weather=trip["weather"], statuses=statuses, traffic=trip["traffic"],
-                    vehicle=VEHICLES.get(trip.get("vehicle_id"), REFERENCE))
+                    vehicle=VEHICLES.get(trip.get("vehicle_id"), REFERENCE),
+                    charge_override=charge_override, charge_overrides=active_overrides)
+
+    def charge_option(self, trip, body):
+        fields(body, ("revision", "station_id", "minutes"))
+        if type(body["revision"]) is not int or body["revision"] != trip["revision"]:
+            raise Problem(409, "Hành trình đã thay đổi. Hãy tải lại trước khi duyệt.")
+        if trip["state"] != "active" or not trip["active"] or len(trip["active"]["stops"]) < 2:
+            raise Problem(409, "Chỉ điều chỉnh khi hành trình còn ít nhất hai lần sạc.")
+        station_id, minutes = body["station_id"], body["minutes"]
+        if type(station_id) is not str or type(minutes) is not int or not 5 <= minutes <= 120:
+            raise Problem(400, "Thời gian sạc phải là số phút từ 5 đến 120.")
+        eligible = {s["id"]: s for s in trip["active"]["stops"][:-1]}
+        if station_id not in eligible:
+            raise Problem(409, "Chỉ điều chỉnh một lần sạc chưa phải cuối trong kế hoạch hiện tại.")
+        route = self.routes.select(trip["origin"], trip["destination"]) if "origin" in trip else self.corridor
+        vehicle = VEHICLES.get(trip.get("vehicle_id"), REFERENCE)
+        try:
+            proposal = self.calculate(trip, {"station_id": station_id, "minutes": minutes})
+        except ValueError as error:
+            raise Problem(400, str(error)) from None
+        previous = eligible[station_id]
+        changed = next((s for s in proposal["stops"] if s["id"] == station_id), None)
+        station = next(n for n in route["nodes"] if n["id"] == station_id)
+        arrival = changed["arrival_soc"] if changed else previous["arrival_soc"]
+        departure = (changed["departure_soc"] if changed else
+                     charge_target_for_minutes(round(arrival * 10), minutes, station["charger_kw"], vehicle) / 10)
+        start_index = route["nodes"].index(station)
+        remaining_nodes = route["nodes"][start_index:]
+        energy = estimate_segments(remaining_nodes, trip["weather"], trip["traffic"], vehicle)[0][-1]
+        remaining_km = remaining_nodes[-1]["km"] - remaining_nodes[0]["km"]
+        kwh_per_km = energy / 1000 * vehicle.battery_kwh / remaining_km
+        gain_km = (departure - arrival) / 100 * vehicle.battery_kwh / kwh_per_km
+        old_ids = {s["id"] for s in trip["active"]["stops"]}
+        summary = dict(safe=proposal["safe"], station_id=station_id, minutes=minutes,
+                       arrival_soc=arrival, departure_soc=departure,
+                       gain_soc=round(departure - arrival, 1), gain_km=round(gain_km, 1),
+                       range_km=round(max(0, departure - 10) / 100 * vehicle.battery_kwh / kwh_per_km, 1),
+                       added_stations=[s["id"] for s in proposal["stops"] if s["id"] not in old_ids],
+                       message=("Phương án mới giữ dự phòng pin tối thiểu 10%." if proposal["safe"] else
+                                "Không có trạm kế tiếp hoặc trung gian nào đủ gần để giữ 10% pin dự phòng."))
+        if proposal["safe"]:
+            proposal["charge_adjustment"] = summary
+        return summary | {"plan": proposal if proposal["safe"] else None}
+
+    def preview_charge(self, owner, trip_id, body):
+        with closing(sqlite3.connect(self.path)) as db:
+            return self.charge_option(self.read(db, owner, trip_id), body)
 
     def inputs(self, body):
         fields(body, ("soc", "weather"), ("origin", "destination", "vehicle_id"))
@@ -93,7 +144,14 @@ class Trips:
             return self.read(db, owner, trip_id)
 
     def change(self, owner, trip_id, action, body):
-        fields(body, ("revision", "accept" if action == "decision" else "kind"))
+        if action == "charge":
+            fields(body, ("revision", "station_id", "minutes"))
+        elif action == "decision":
+            fields(body, ("revision", "accept"))
+        elif action == "event":
+            fields(body, ("revision", "kind"))
+        else:
+            raise Problem(404, "Không tìm thấy tài nguyên.")
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             trip = self.read(db, owner, trip_id)
@@ -101,12 +159,21 @@ class Trips:
                 raise Problem(409, "Hành trình đã thay đổi. Hãy tải lại trước khi duyệt.")
             if action == "decision":
                 self.decide(trip, body["accept"])
+            elif action == "charge":
+                self.charge(trip, body)
             else:
                 self.event(trip, body["kind"])
             trip["revision"] += 1
             db.execute("UPDATE trips SET body=? WHERE id=? AND owner=?",
                        (json.dumps(trip), trip_id, owner))
             return trip
+
+    def charge(self, trip, body):
+        option = self.charge_option(trip, body)
+        if not option["safe"]:
+            raise Problem(422, option["message"])
+        trip.update(active=None, proposal=option["plan"], state="pending",
+                    message="Đã tính lại thời gian sạc. Hãy duyệt lộ trình mới trước khi đi tiếp.")
 
     @staticmethod
     def decide(trip, accept):

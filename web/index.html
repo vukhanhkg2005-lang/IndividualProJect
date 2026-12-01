@@ -73,6 +73,14 @@
     <p class="trip-message" id="trip-message" role="status"></p>
     <p class="trip-profile" id="trip-profile"></p>
     <dl class="trip-metrics" id="trip-metrics"></dl>
+    <section id="charge-tuner" class="charge-tuner" aria-labelledby="charge-tuner-title" hidden>
+      <div><p class="eyebrow">LẦN SẠC TRƯỚC TRẠM CUỐI</p><h3 id="charge-tuner-title">Điều chỉnh thời gian sạc</h3></div>
+      <div class="charge-controls"><label for="charge-stop">Trạm sạc<select id="charge-stop"></select></label>
+        <label for="charge-minutes">Thời gian <output id="charge-minutes-label" for="charge-minutes"></output>
+          <input id="charge-minutes" type="range" min="5" max="120" step="1"></label></div>
+      <p id="charge-estimate" class="charge-estimate" role="status"></p>
+      <button id="charge-apply" class="primary" type="button" disabled>Đề xuất lộ trình mới</button>
+    </section>
     <div id="review" class="review" hidden>
       <strong>Duyệt thay đổi lộ trình</strong>
       <p id="review-detail"></p>

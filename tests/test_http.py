@@ -144,3 +144,55 @@ class HTTPTest(unittest.TestCase):
         self.assertFalse(fallback["feed_available"])
         self.assertEqual(fallback["proposal"]["legs"][0]["from_id"], moved["checkpoint"])
         self.assertEqual(fallback["proposal"]["stops"], [])
+
+    def test_manual_nonfinal_charge_requires_approval_and_can_add_station(self):
+        body = dict(origin="start", destination="end", vehicle_id="vf5", soc=25, weather="dry")
+        status, trip = self.client.request("/api/trips", body)
+        self.assertEqual(status, 201)
+        self.assertEqual([s["id"] for s in trip["active"]["stops"]], ["thaodien", "longkhanh"])
+        path = "/api/trips/" + trip["id"]
+        edit = {"revision": 1, "station_id": "thaodien", "minutes": 10}
+        status, estimate = self.client.request(path + "/charge-preview", edit)
+        self.assertEqual(status, 200, estimate)
+        self.assertTrue(estimate["safe"])
+        self.assertGreater(estimate["gain_soc"], 0)
+        self.assertGreater(estimate["gain_km"], 0)
+        self.assertIn("longthanh", estimate["added_stations"])
+        self.assertEqual(self.client.request(path)[1]["state"], "active")
+        status, pending = self.client.request(path + "/charge", edit)
+        self.assertEqual(status, 200, pending)
+        self.assertEqual(pending["state"], "pending")
+        self.assertIsNone(pending["active"])
+        self.assertEqual(pending["proposal"]["stops"][0]["charge_min"], 10)
+        self.assertEqual(self.client.request(path + "/decision", {"revision": 2, "accept": True})[1]["state"], "active")
+
+    def test_charge_edit_rejects_stale_foreign_or_last_stop(self):
+        body = dict(origin="start", destination="end", vehicle_id="vf5", soc=25, weather="dry")
+        trip = self.client.request("/api/trips", body)[1]
+        path = "/api/trips/" + trip["id"]
+        foreign = Client(self.server.server_port)
+        edit = {"revision": 1, "station_id": "thaodien", "minutes": 10}
+        self.assertEqual(foreign.request(path + "/charge-preview", edit)[0], 404)
+        self.assertEqual(self.client.request(path + "/charge-preview", edit | {"minutes": 4})[0], 400)
+        self.assertEqual(self.client.request(path + "/charge-preview", edit | {"station_id": "longkhanh"})[0], 409)
+        self.assertEqual(self.client.request(path + "/charge-preview", edit | {"revision": 0})[0], 409)
+
+    def test_second_charge_edit_preserves_first_approved_duration(self):
+        body = dict(origin="start", destination="end", vehicle_id="vf5", soc=25, weather="dry")
+        trip = self.client.request("/api/trips", body)[1]
+        path = "/api/trips/" + trip["id"]
+        first = {"revision": 1, "station_id": "thaodien", "minutes": 5}
+        pending = self.client.request(path + "/charge", first)[1]
+        active = self.client.request(path + "/decision", {"revision": pending["revision"], "accept": True})[1]
+        self.assertEqual([s["id"] for s in active["active"]["stops"]], ["thaodien", "thuduc", "longkhanh"])
+        second = {"revision": active["revision"], "station_id": "thuduc", "minutes": 10}
+        status, preview = self.client.request(path + "/charge-preview", second)
+        self.assertEqual(status, 200, preview)
+        self.assertTrue(preview["safe"])
+        self.assertEqual(preview["plan"]["charge_overrides"], {"thaodien": 5, "thuduc": 10})
+        self.assertEqual([(s["id"], s["charge_min"]) for s in preview["plan"]["stops"][:2]],
+                         [("thaodien", 5), ("thuduc", 10)])
+        advanced = self.client.request(path + "/event", {"revision": active["revision"], "kind": "advance"})[1]
+        status, preview = self.client.request(path + "/charge-preview", second | {"revision": advanced["revision"]})
+        self.assertEqual(status, 200, preview)
+        self.assertEqual(preview["plan"]["charge_overrides"], {"thuduc": 10})

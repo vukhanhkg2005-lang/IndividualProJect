@@ -1,5 +1,11 @@
 # Nghiệm thu PoC local · Dặm điện
 
+## Điều chỉnh các lần sạc chưa phải cuối
+
+Bộ kiểm thử hiện tại có 33 bài và đã qua. Với VF 5 Plus, pin 25% trên tuyến TP.HCM → Phan Thiết, giảm lần sạc Thảo Điền từ 34 xuống 10 phút làm pin dự kiến rời trạm là 32,4%; planner thêm Long Thành và vẫn giữ tối thiểu 10%. Thử rút còn 5 phút cho thấy chuỗi Thảo Điền → Thủ Đức → Long Khánh; lần chỉnh tiếp ở Thủ Đức giữ nguyên thời gian đã duyệt tại Thảo Điền. Trường hợp đóng các trạm trung gian dẫn tới phương án không an toàn và bị chặn. API thử không ghi trạng thái; API áp dụng đưa chuyến sang chờ tài xế duyệt. Trình duyệt loopback đã được kiểm tra cho thao tác 10 phút, thẻ trạm thêm, duyệt và quay lại trạng thái đang theo dõi.
+
+Kiểm toán hành lang gốc chạy lại trên 320 tình huống: 216/216 chuyến khả thi giữ dự phòng, 104/104 tình huống bất khả thi bị chặn, 0 lần hết pin theo mô hình. Đây là mô phỏng với trạng thái trụ và tiêu hao ước tính; chưa xác nhận bằng xe thật. Thời gian đo trong `planner-results.json` là một lượt chạy để tham khảo, không phải kết luận về thay đổi hiệu năng.
+
 ## Bản mở rộng cho ba khu vực và ba mẫu xe
 
 Kiểm thử duyệt 80 cặp điểm có hướng với 3 cấu hình xe, tổng cộng 240 tổ hợp. Với từng phương án khả thi, bài kiểm tra đối chiếu điểm đầu, điểm cuối và pin dự phòng tối thiểu 10%. Qua HTTP, kiểm tra danh mục xe và khu vực, xem trước chặng Hội An → Đà Nẵng, lưu lựa chọn vào chuyến và từ chối cặp điểm khác vùng. Tuyến TP.HCM ↔ Vũng Tàu được kiểm tra thêm theo cả hai chiều và ba cấu hình xe.

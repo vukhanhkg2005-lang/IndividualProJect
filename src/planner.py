@@ -41,6 +41,18 @@ def charging_minutes(arrival, target, charger_kw, vehicle):
                          min(vehicle.charging_kw, charger_kw * .9))
 
 
+def charge_target_for_minutes(arrival, minutes, charger_kw, vehicle):
+    """Conservative maximum SOC in tenths, using the same charge curve as planning."""
+    low, high = arrival, 1000
+    while low < high:
+        middle = (low + high + 1) // 2
+        if charging_minutes(arrival, middle, charger_kw, vehicle) <= minutes:
+            low = middle
+        else:
+            high = middle - 1
+    return low
+
+
 @dataclass
 class Path:
     time: float
@@ -48,28 +60,41 @@ class Path:
     stops: list
 
 
-def best_schedule(nodes, battery, feed, segments, vehicle):
+def best_schedule(nodes, battery, feed, segments, vehicle, charge_overrides=None):
     energies, times = segments
+    charge_overrides = charge_overrides or {}
+    forced_indices = {i for i, node in enumerate(nodes) if node["id"] in charge_overrides}
     states = [{} for _ in nodes]
     states[0][battery] = Path(0, [], [])
     for i, node in enumerate(nodes[:-1]):
+        next_forced = min((forced for forced in forced_indices if forced > i), default=len(nodes))
         best_faster = math.inf
         for arrival, path in sorted(states[i].items(), reverse=True):
             if path.time >= best_faster:
                 continue
-            best_faster = path.time
             state = feed.get(node["id"])
             can_charge = state in ("available", "busy")
-            targets = {arrival}
-            if can_charge:
+            if i in forced_indices:
+                target = charge_target_for_minutes(arrival, charge_overrides[node["id"]],
+                                                   node["charger_kw"], vehicle)
+                if target == arrival:
+                    continue
+                targets = {target}
+            else:
+                targets = {arrival}
+            if can_charge and i not in forced_indices:
                 targets.update(range(50, 1001, 50))
                 targets.update(RESERVE + e - energies[i] for e in energies[i + 1:])
+            best_faster = path.time
             for target in sorted(t for t in targets if arrival <= t <= 1000):
-                charge = charging_minutes(arrival, target, node["charger_kw"], vehicle)
+                charge = (charge_overrides[node["id"]] if i in forced_indices else
+                          charging_minutes(arrival, target, node["charger_kw"], vehicle))
                 queue = 18 if charge and state == "busy" else 0
                 stop = dict(id=node["id"], name=node["name"], charge_min=charge, queue_min=queue,
                             arrival_soc=arrival / 10, departure_soc=target / 10) if charge else None
                 for j in range(i + 1, len(nodes)):
+                    if j > next_forced:
+                        break
                     dest = nodes[j]
                     remaining = target - energies[j] + energies[i]
                     if remaining < RESERVE:
@@ -107,7 +132,8 @@ def guard_reserve(path, battery):
 TOOLS = {fn.__name__: fn for fn in (station_feed, estimate_segments, best_schedule, match_amenities, guard_reserve)}
 
 
-def plan(corridor, *, soc=58, weather="dry", start_id="start", statuses=None, traffic=False, vehicle=REFERENCE):
+def plan(corridor, *, soc=58, weather="dry", start_id="start", statuses=None, traffic=False,
+         vehicle=REFERENCE, charge_override=None, charge_overrides=None):
     if type(soc) not in (int, float) or not math.isfinite(soc) or not 0 <= soc <= 100:
         raise ValueError("invalid SOC")
     nodes = corridor["nodes"]
@@ -123,12 +149,26 @@ def plan(corridor, *, soc=58, weather="dry", start_id="start", statuses=None, tr
 
     feed = call("station_feed", nodes, {} if statuses is None else statuses)
     remaining = nodes[indices[start_id]:]
+    if charge_override is not None:
+        if type(charge_override) is not dict or set(charge_override) != {"station_id", "minutes"}:
+            raise ValueError("invalid charge override")
+        if charge_overrides is not None and type(charge_overrides) is not dict:
+            raise ValueError("invalid charge override")
+        charge_overrides = dict(charge_overrides or {})
+        charge_overrides[charge_override["station_id"]] = charge_override["minutes"]
+    if charge_overrides is None:
+        charge_overrides = {}
+    if (type(charge_overrides) is not dict or any(
+            type(station_id) is not str or type(minutes) is not int or not 5 <= minutes <= 120 or
+            station_id not in {n["id"] for n in remaining[:-1]} or feed.get(station_id) not in ("available", "busy")
+            for station_id, minutes in charge_overrides.items())):
+        raise ValueError("invalid charge override")
     segments = call("estimate_segments", remaining, weather, traffic, vehicle)
     battery = math.floor(soc * 10)
-    path = call("best_schedule", remaining, battery, feed, segments, vehicle) if battery >= RESERVE else None
+    path = call("best_schedule", remaining, battery, feed, segments, vehicle, charge_overrides) if battery >= RESERVE else None
     safe = call("guard_reserve", path, battery)
     result = dict(safe=safe, message="Chưa đủ dự phòng 10% cho hành trình này.", legs=[], stops=[],
-                  total_min=0, min_soc=battery / 10, trace=trace)
+                  total_min=0, min_soc=battery / 10, trace=trace, charge_overrides=charge_overrides)
     if safe:
         stops = call("match_amenities", path.stops, remaining)
         result.update(message="Từng chặng giữ đủ dự phòng pin theo mô hình.", legs=path.legs, stops=stops,

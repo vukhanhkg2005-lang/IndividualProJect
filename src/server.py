@@ -22,7 +22,7 @@ for asset in ("garage.js", "garage.css", "explorer.js", "explorer.css",
     FILES["/" + asset] = (asset, "text/css" if asset.endswith(".css") else "text/javascript")
 for car in ("vf5", "vf6", "vf8"):
     FILES["/vehicles/" + car + ".webp"] = ("vehicles/" + car + ".webp", "image/webp")
-TRIP_ROUTE = re.compile(r"/api/trips/([A-Za-z0-9_-]{24})(?:/(event|decision))?")
+TRIP_ROUTE = re.compile(r"/api/trips/([A-Za-z0-9_-]{24})(?:/(event|decision|charge|charge-preview))?")
 SLOT = re.compile(r"[a-zA-Z0-9_-]{1,48}")
 LOG = logging.getLogger("ev")
 
@@ -103,7 +103,9 @@ class Handler(BaseHTTPRequestHandler):
             result = service.create(owner, self.body())
             status = 201
         elif self.command == "POST" and match and match[2]:
-            result = service.change(owner, match[1], match[2], self.body())
+            body = self.body()
+            result = (service.preview_charge(owner, match[1], body) if match[2] == "charge-preview"
+                      else service.change(owner, match[1], match[2], body))
         elif self.command == "POST" and self.path == "/api/ask":
             body = self.body()
             fields(body, ("text",), ("trip_id",))

@@ -12,6 +12,6 @@
     "correctly_blocked": 104
   },
   "failures": [],
-  "planner_p50_ms": 0.497,
-  "planner_p95_ms": 6.03
+  "planner_p50_ms": 0.545,
+  "planner_p95_ms": 6.466
 }

@@ -13,6 +13,7 @@ let disconnected = false;
 let nodes = new Map();
 let regions = [], vehicles = [], places = null;
 let previewVersion = 0, previewTimer, displayedRoute = "";
+let chargePreviewVersion = 0, chargePreviewTimer, chargeEstimate = null;
 
 function configuration() {
   return {origin: byId("origin").value, destination: byId("destination").value,
@@ -132,6 +133,9 @@ function controls() {
   byId("accept").disabled = busy || disconnected || !trip?.proposal?.safe;
   byId("reject").disabled = busy || disconnected;
   byId("ask").querySelector("button").disabled = busy || !corridor;
+  byId("charge-stop").disabled = busy || disconnected;
+  byId("charge-minutes").disabled = busy || disconnected;
+  byId("charge-apply").disabled = busy || disconnected || !chargeEstimate?.safe;
   for (const button of document.querySelectorAll("[data-event]")) {
     const needsStation = ["full", "offline"].includes(button.dataset.event);
     button.disabled = busy || disconnected || trip?.state !== "active" || hasArrived() ||
@@ -203,6 +207,58 @@ function renderLegs(plan) {
   }
 }
 
+function chargeEdit() {
+  return {revision: trip.revision, station_id: byId("charge-stop").value,
+    minutes: Number(byId("charge-minutes").value)};
+}
+
+function scheduleChargePreview() {
+  ++chargePreviewVersion;
+  clearTimeout(chargePreviewTimer);
+  chargeEstimate = null;
+  byId("charge-minutes-label").value = byId("charge-minutes").value + " phút";
+  byId("charge-estimate").textContent = "Đang tính pin và trạm kế tiếp…";
+  byId("charge-estimate").dataset.unsafe = "false";
+  controls();
+  if (trip?.state !== "active" || byId("charge-tuner").hidden) return;
+  const version = chargePreviewVersion, id = trip.id, edit = chargeEdit();
+  chargePreviewTimer = setTimeout(async () => {
+    try {
+      const result = await request(tripPath(id) + "/charge-preview", edit);
+      if (version !== chargePreviewVersion || trip?.id !== id || trip.revision !== edit.revision) return;
+      chargeEstimate = result;
+      byId("charge-estimate").dataset.unsafe = String(!result.safe);
+      const added = result.added_stations.length ?
+        " Cần thêm trạm trung gian: " + result.added_stations.map(place).join(", ") + "." : "";
+      byId("charge-estimate").textContent =
+        "Nạp thêm " + format(result.gain_soc) + "% pin (≈ " + format(result.gain_km) +
+        " km). Rời trạm với " + format(result.departure_soc) + "% pin; tầm đi tới ngưỡng 10% ≈ " +
+        format(result.range_km) + " km." + added + (result.safe ? "" : " " + result.message);
+      controls();
+    } catch (error) {
+      if (version !== chargePreviewVersion) return;
+      byId("charge-estimate").textContent = error.message || "Chưa tính được thời gian sạc.";
+      byId("charge-estimate").dataset.unsafe = "true";
+      controls();
+    }
+  }, 180);
+}
+
+function renderChargeTuner() {
+  ++chargePreviewVersion;
+  clearTimeout(chargePreviewTimer);
+  chargeEstimate = null;
+  const eligible = trip.state === "active" ? trip.active?.stops?.slice(0, -1) || [] : [];
+  byId("charge-tuner").hidden = !eligible.length;
+  if (!eligible.length) return;
+  const selected = byId("charge-stop").value;
+  byId("charge-stop").replaceChildren(...eligible.map(stop => new Option(stop.name, stop.id)));
+  const chosen = eligible.find(stop => stop.id === selected) || eligible[0];
+  byId("charge-stop").value = chosen.id;
+  byId("charge-minutes").value = Math.min(120, Math.max(5, Math.round(chosen.charge_min)));
+  scheduleChargePreview();
+}
+
 function showTrip(next) {
   setConnection(true);
   if (!trip || trip.id !== next.id || trip.revision !== next.revision) {
@@ -233,11 +289,16 @@ function showTrip(next) {
   byId("trip-metrics").replaceChildren(...metrics);
   byId("review").hidden = !pending;
   const stop = plan?.stops?.[0];
-  byId("review-detail").textContent = stop ? stop.name + " · " + stopDetails(stop) :
-    pending ? "Phương án mới đi thẳng đến đích." : "";
+  const adjustment = plan?.charge_adjustment;
+  byId("review-detail").textContent = adjustment ?
+    "Sạc " + adjustment.minutes + " phút tại " + place(adjustment.station_id) +
+      (adjustment.added_stations.length ? "; thêm " + adjustment.added_stations.map(place).join(", ") : "") +
+      ". Pin thấp nhất dự kiến " + format(plan.min_soc) + "%." :
+    stop ? stop.name + " · " + stopDetails(stop) : pending ? "Phương án mới đi thẳng đến đích." : "";
   byId("simulator").hidden = next.state !== "active" || arrived;
   byId("trip-profile").textContent = [place(next.origin || "start"), place(next.destination || "end")].join(" – ") + " · " + (vehicles.find(v => v.id === next.vehicle_id)?.name || "Xe tham chiếu");
   renderLegs(plan);
+  renderChargeTuner();
   stationExplorer.setPlan(planForPreview());
   controls();
 }
@@ -288,6 +349,16 @@ byId("setup").addEventListener("submit", e => {
 });
 byId("refresh").addEventListener("click", () => act(async () => {
   showTrip(await request(tripPath(trip.id)));
+}));
+byId("charge-stop").addEventListener("change", () => {
+  const chosen = trip.active.stops.find(stop => stop.id === byId("charge-stop").value);
+  byId("charge-minutes").value = Math.min(120, Math.max(5, Math.round(chosen.charge_min)));
+  scheduleChargePreview();
+});
+byId("charge-minutes").addEventListener("input", scheduleChargePreview);
+byId("charge-apply").addEventListener("click", () => act(async () => {
+  showTrip(await request(tripPath(trip.id) + "/charge", chargeEdit()));
+  scrollToTrip();
 }));
 for (const button of document.querySelectorAll("[data-event]")) {
   button.addEventListener("click", () => act(async () => {
