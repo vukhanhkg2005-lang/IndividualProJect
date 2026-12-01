@@ -1,0 +1,150 @@
+"""Loopback-only HTTP entry point. No third-party runtime dependency."""
+import argparse
+import hashlib
+import json
+import logging
+import re
+import secrets
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from .intent import answer
+from .trips import Problem, Trips, fields
+
+ROOT = Path(__file__).resolve().parents[1]
+FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+         "/app.css": ("app.css", "text/css")}
+TRIP_ROUTE = re.compile(r"/api/trips/([A-Za-z0-9_-]{24})(?:/(event|decision))?")
+SLOT = re.compile(r"[a-zA-Z0-9_-]{1,48}")
+LOG = logging.getLogger("ev")
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "DamDien"
+    sys_version = ""
+
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(8)
+
+    def log_message(self, *args):
+        pass
+
+    def reply(self, status, body, mime="application/json", cookie=None):
+        payload = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; "
+                         "connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        if cookie:
+            self.send_header("Set-Cookie", f"ev_session={cookie}; Path=/; HttpOnly; SameSite=Strict")
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def session(self):
+        cookie = SimpleCookie()
+        cookie.load(self.headers.get("Cookie", ""))
+        entry = cookie.get("ev_session")
+        fresh = not entry or not re.fullmatch(r"[A-Za-z0-9_-]{43}", entry.value)
+        token = secrets.token_urlsafe(32) if fresh else entry.value
+        return hashlib.sha256(token.encode()).hexdigest(), token if fresh else None
+
+    def body(self):
+        if self.headers.get_content_type() != "application/json":
+            raise Problem(415, "API cần nội dung JSON.")
+        raw_length = self.headers.get("Content-Length", "")
+        if not raw_length.isascii() or not raw_length.isdigit() or len(raw_length) > 5 or int(raw_length) > 2048:
+            raise Problem(413, "Nội dung quá dài hoặc thiếu độ dài.")
+        try:
+            result = json.loads(self.rfile.read(int(raw_length)).decode("utf-8"))
+        except (ValueError, UnicodeError, RecursionError):
+            raise Problem(400, "Nội dung JSON không hợp lệ.") from None
+        if not isinstance(result, dict):
+            raise Problem(400, "API cần một đối tượng JSON.")
+        return result
+
+    def handle_api(self):
+        host = self.headers.get("Host")
+        port = self.server.server_port
+        if host not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
+            raise Problem(403, "Chỉ chấp nhận truy cập cục bộ.")
+        if self.headers.get("Origin") not in (None, f"http://{host}"):
+            raise Problem(403, "Nguồn yêu cầu không hợp lệ.")
+        if self.command == "GET" and self.path in FILES:
+            name, mime = FILES[self.path]
+            return self.reply(200, (ROOT / "web" / name).read_bytes(), mime)
+        owner, cookie = self.session()
+        service = self.server.trips
+        status = 200
+        match = TRIP_ROUTE.fullmatch(self.path)
+        if self.command == "GET" and self.path == "/api/corridor":
+            result = service.corridor
+        elif self.command == "GET" and match and not match[2]:
+            result = service.get(owner, match[1])
+        elif self.command == "POST" and self.path == "/api/trips":
+            result = service.create(owner, self.body())
+            status = 201
+        elif self.command == "POST" and match and match[2]:
+            result = service.change(owner, match[1], match[2], self.body())
+        elif self.command == "POST" and self.path == "/api/ask":
+            body = self.body()
+            fields(body, ("text",), ("trip_id",))
+            question = body["text"]
+            if type(question) is not str or not 1 <= len(question.strip()) <= 240:
+                raise Problem(400, "Nhập câu hỏi dài từ 1 tới 240 ký tự.")
+            trip = None
+            if body.get("trip_id") is not None:
+                if type(body["trip_id"]) is not str:
+                    raise Problem(400, "Mã hành trình không hợp lệ.")
+                trip = service.get(owner, body["trip_id"])
+            result = {"answer": answer(question, trip)[:160]}
+        else:
+            raise Problem(404, "Không tìm thấy tài nguyên.")
+        # Log only fixed action categories and result codes.
+        action = match[2] if match and match[2] else "request"
+        LOG.info("action=%s status=%d", action, status)
+        self.reply(status, result, cookie=cookie)
+
+    def dispatch(self):
+        try:
+            self.handle_api()
+        except Problem as problem:
+            LOG.info("action=rejected status=%d", problem.status)
+            self.reply(problem.status, {"error": str(problem)})
+        except (ConnectionError, TimeoutError):
+            return
+        except Exception:
+            LOG.error("action=internal_error status=500")
+            self.reply(500, {"error": "Có lỗi nội bộ. Hãy tải lại hành trình."})
+
+    do_GET = dispatch
+    do_POST = dispatch
+
+
+def serve(port, path):
+    corridor = json.loads((ROOT / "data/corridor.json").read_text(encoding="utf-8"))
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.trips = Trips(path, corridor)
+    return server
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", default=8765, type=int)
+    parser.add_argument("--slot", default="main", type=str)
+    args = parser.parse_args()
+    if not SLOT.fullmatch(args.slot):
+        parser.error("invalid local database slot")
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    with serve(args.port, ROOT / ".local" / (args.slot + ".sqlite3")) as server:
+        print(f"http://127.0.0.1:{server.server_port}", flush=True)
+        server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
