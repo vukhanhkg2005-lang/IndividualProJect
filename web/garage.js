@@ -2,9 +2,12 @@
   "use strict";
 
   const pictures = {
+    vf3: {src: "/vehicles/vf3.webp", source: "https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dw6d3a366b/images/VF3/TI1BV/CE18.webp"},
     vf5: {src: "/vehicles/vf5.webp", source: "https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dw6ced7913/images/PDP/VF5/vf5-15.png"},
     vf6: {src: "/vehicles/vf6.webp", source: "https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dwf17afb72/images/VF6/JB12V/CE1W.webp"},
-    vf8: {src: "/vehicles/vf8.webp", source: "https://static-cms-prod.vinfastauto.com/img-car_1657263174_1658395669.png"},
+    vf7: {src: "/vehicles/vf7.png", source: "https://static-cms-dev.vinfastauto.com/vf7-infinity-blanc.png"},
+    vf8: {src: "/vehicles/vf8.png", source: "https://static-cms-dev.vinfastauto.com/vf8-eco-infinity-blanc.png"},
+    vf9: {src: "/vehicles/vf9.png", source: "https://static-cms-dev.vinfastauto.com/vf9-eco-infinity-blanc.png"},
   };
   let selectedId = "vf6";
 

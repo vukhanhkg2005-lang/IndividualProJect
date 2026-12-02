@@ -53,7 +53,9 @@ class HTTPTest(unittest.TestCase):
         regions = self.client.request("/api/regions")[1]
         self.assertEqual({r["id"] for r in regions}, {"south", "central", "vungtau", "cantho"})
         vehicles = self.client.request("/api/vehicles")[1]
-        self.assertEqual({v["id"] for v in vehicles}, {"vf5", "vf6", "vf8"})
+        self.assertEqual({v["id"] for v in vehicles}, {"vf3", "vf5", "vf6", "vf7", "vf8", "vf9"})
+        for asset in ("vf3.webp", "vf7.png", "vf8.png", "vf9.png"):
+            self.assertEqual(self.client.request("/vehicles/" + asset)[0], 200)
         body = dict(origin="hoian", destination="danang", vehicle_id="vf5", soc=58, weather="dry")
         status, preview = self.client.request("/api/preview", body)
         self.assertEqual(status, 200)

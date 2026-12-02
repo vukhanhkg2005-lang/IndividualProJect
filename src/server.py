@@ -20,8 +20,8 @@ FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascrip
 for asset in ("garage.js", "garage.css", "explorer.js", "explorer.css",
               "vendor/leaflet/leaflet.js", "vendor/leaflet/leaflet.css"):
     FILES["/" + asset] = (asset, "text/css" if asset.endswith(".css") else "text/javascript")
-for car in ("vf5", "vf6", "vf8"):
-    FILES["/vehicles/" + car + ".webp"] = ("vehicles/" + car + ".webp", "image/webp")
+for car in ("vf3.webp", "vf5.webp", "vf6.webp", "vf7.png", "vf8.png", "vf9.png"):
+    FILES["/vehicles/" + car] = ("vehicles/" + car, "image/png" if car.endswith(".png") else "image/webp")
 TRIP_ROUTE = re.compile(r"/api/trips/([A-Za-z0-9_-]{24})(?:/(event|decision|charge|charge-preview))?")
 SLOT = re.compile(r"[a-zA-Z0-9_-]{1,48}")
 LOG = logging.getLogger("ev")

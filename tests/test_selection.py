@@ -35,10 +35,11 @@ class SelectionTest(unittest.TestCase):
     def test_range_and_highway_rate_change_with_car_and_weather(self):
         road = self.routes.select("start", "end")
         results = [preview(road, v, 58, "dry") for v in VEHICLES.values()]
-        self.assertEqual(len({r["range_km"] for r in results}), 3)
+        self.assertEqual(len({r["range_km"] for r in results}), len(VEHICLES))
         self.assertGreater(results[0]["highway_km"], 0)
         self.assertEqual(preview(road, VEHICLES["vf5"], 9, "dry")["range_km"], 0)
-        self.assertLess(preview(road, VEHICLES["vf5"], 58, "rain")["range_km"], results[0]["range_km"])
+        self.assertLess(preview(road, VEHICLES["vf5"], 58, "rain")["range_km"],
+                        preview(road, VEHICLES["vf5"], 58, "dry")["range_km"])
         streets = [dict(n, highway_km=0) for n in road["nodes"]]
         for v in VEHICLES.values():
             self.assertGreater(estimate_segments(road["nodes"], "dry", False, v)[0][-1],
