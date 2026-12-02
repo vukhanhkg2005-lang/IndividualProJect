@@ -1,5 +1,9 @@
 # Nghiệm thu PoC local · Dặm điện
 
+## Tuyến TP.HCM – Cần Thơ
+
+Đã thêm năm mốc theo hai chiều, tạo thêm 20 cặp điểm đi–đến; tổng danh mục là 100 cặp. Snapshot OSRM chiều TP.HCM → Cần Thơ dài 194,2 km, đi qua các mốc Mỹ Tho, Cái Bè và Vĩnh Long với ba vị trí sạc **giả lập**. Bộ kiểm thử kiểm tra tính liên tục hình học, nguồn OSM của từng mốc, dữ liệu từng chặng, khả năng chọn qua API và dự phòng pin theo cả hai chiều. Dữ liệu OSRM của chuỗi mốc này đi chủ yếu theo Quốc lộ 1 và không gắn loại cao tốc, nên trường `highway_km` bằng 0 trong snapshot; không suy diễn rằng ngoài thực địa không có cao tốc.
+
 ## Điều chỉnh các lần sạc chưa phải cuối
 
 Bộ kiểm thử hiện tại có 33 bài và đã qua. Với VF 5 Plus, pin 25% trên tuyến TP.HCM → Phan Thiết, giảm lần sạc Thảo Điền từ 34 xuống 10 phút làm pin dự kiến rời trạm là 32,4%; planner thêm Long Thành và vẫn giữ tối thiểu 10%. Thử rút còn 5 phút cho thấy chuỗi Thảo Điền → Thủ Đức → Long Khánh; lần chỉnh tiếp ở Thủ Đức giữ nguyên thời gian đã duyệt tại Thảo Điền. Trường hợp đóng các trạm trung gian dẫn tới phương án không an toàn và bị chặn. API thử không ghi trạng thái; API áp dụng đưa chuyến sang chờ tài xế duyệt. Trình duyệt loopback đã được kiểm tra cho thao tác 10 phút, thẻ trạm thêm, duyệt và quay lại trạng thái đang theo dõi.

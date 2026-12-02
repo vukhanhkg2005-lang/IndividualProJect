@@ -26,7 +26,7 @@ class SelectionTest(unittest.TestCase):
                         self.assertEqual(p["legs"][-1]["to_id"], b["id"])
                         self.assertGreaterEqual(p["min_soc"], 10)
                 count += 1
-        self.assertEqual(count, 80)
+        self.assertEqual(count, 100)
         with self.assertRaises(ValueError):
             self.routes.select("hoian", "end")
         with self.assertRaises(ValueError):

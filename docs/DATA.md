@@ -1,5 +1,7 @@
 # Hành lang TP.HCM – Phan Thiết
 
+Hành lang mới TP.HCM – Cần Thơ có năm mốc OSM, đường OSRM hai chiều, cao độ Copernicus và địa điểm ăn/chơi/nghỉ quanh ba điểm dừng. Xem [nguồn, giới hạn và các trụ giả lập](cantho.md). Snapshot đặt tại `data/cantho.json` và được nạp cùng các vùng khác khi máy chủ khởi động.
+
 Snapshot tại `data/corridor.json` chứa đường xe chạy qua 8 mốc, dài 205,685 km, trong đó có 6 vị trí sạc để thử nghiệm. Thời điểm thu thập theo UTC, URL nguồn và SHA-256 của từng phản hồi nằm ngay trong snapshot. Độ dài là của hành lang đi qua các mốc này. Bản đồ vẽ hình học đường do OSRM trả về.
 
 | Trường | Nguồn và cách sử dụng |

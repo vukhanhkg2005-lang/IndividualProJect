@@ -17,7 +17,8 @@ class Routes:
         self.places = read("places.json")
         self.segments = read("segments.json")["segments"]
         self.regions = {"south": self.legacy}
-        for key, filename in (("central", "central.json"), ("vungtau", "vungtau.json")):
+        for key, filename in (("central", "central.json"), ("vungtau", "vungtau.json"),
+                              ("cantho", "cantho.json")):
             if (DATA / filename).exists():
                 region = read(filename)
                 self.regions[key] = region

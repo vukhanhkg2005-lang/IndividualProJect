@@ -12,7 +12,7 @@
 
 ## Kế hoạch theo lát cắt
 
-Phạm vi mở rộng gồm ba khu vực TP.HCM – Phan Thiết, TP.HCM – Vũng Tàu và Đà Nẵng – Hội An. Tài xế chọn hai mốc đã khảo sát trong cùng khu vực và một trong ba phiên bản xe. Trước khi lập chuyến, màn hình cho biết dung lượng pin, quãng đường cao tốc và tầm đi trước ngưỡng 10%. Bản đồ hỗ trợ tìm địa điểm ăn uống, vui chơi, nghỉ ngơi quanh trạm và xem khả năng quay lại kịp thời gian sạc. Tiêu hao trên cao tốc và nguồn của từng tham số được ghi trong [hồ sơ xe](vehicles.md).
+Phạm vi mở rộng gồm bốn khu vực TP.HCM – Phan Thiết, TP.HCM – Vũng Tàu, TP.HCM – Cần Thơ và Đà Nẵng – Hội An. Tài xế chọn hai mốc đã khảo sát trong cùng khu vực và một trong ba phiên bản xe của đợt đầu. Trước khi lập chuyến, màn hình cho biết dung lượng pin, quãng đường cao tốc và tầm đi trước ngưỡng 10%. Bản đồ hỗ trợ tìm địa điểm ăn uống, vui chơi, nghỉ ngơi quanh trạm và xem khả năng quay lại kịp thời gian sạc. Tiêu hao trên cao tốc và nguồn của từng tham số được ghi trong [hồ sơ xe](vehicles.md).
 
 Nếu kế hoạch có từ hai lần sạc, tài xế được chỉnh số phút ở mọi lần sạc chưa phải cuối. Giao diện ước tính pin nạp thêm và quãng đường có thể đi tới ngưỡng 10%; planner tìm thêm trạm trung gian khi thời gian mới không đủ tới trạm kế tiếp. Phương án chỉ thay đổi sau khi tài xế duyệt. Ảnh xe dùng hiệu ứng sáng lặp liên tục, được giới hạn theo hình xe.
 
