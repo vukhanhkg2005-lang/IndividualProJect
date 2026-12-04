@@ -172,8 +172,8 @@ class Trips:
         option = self.charge_option(trip, body)
         if not option["safe"]:
             raise Problem(422, option["message"])
-        trip.update(active=None, proposal=option["plan"], state="pending",
-                    message="Đã tính lại thời gian sạc. Hãy duyệt lộ trình mới trước khi đi tiếp.")
+        trip.update(previous_plan=trip["active"], active=None, proposal=option["plan"], state="pending",
+                    message="Chọn dùng phương án mới hoặc giữ kế hoạch đã duyệt.")
 
     @staticmethod
     def decide(trip, accept):
@@ -181,17 +181,21 @@ class Trips:
             raise Problem(400, "Chọn duyệt hoặc từ chối.")
         if trip["state"] != "pending":
             raise Problem(409, "Hiện chưa có phương án chờ duyệt.")
-        trip["active"] = trip["proposal"] if accept else None
+        previous = trip.pop("previous_plan", None)
+        trip["active"] = trip["proposal"] if accept else previous
         trip["proposal"] = None
-        trip["state"] = "active" if accept else "blocked"
-        trip["message"] = "Đã duyệt phương án mới." if accept else "Đã dừng theo lựa chọn của tài xế."
+        trip["state"] = "active" if trip["active"] else "blocked"
+        if accept:
+            trip["message"] = "Đã duyệt phương án mới."
+        else:
+            trip["message"] = "Đã giữ kế hoạch đã duyệt." if previous else "Đã dừng theo lựa chọn của tài xế."
 
     def event(self, trip, kind):
         if kind not in ("full", "offline", "drain", "traffic", "advance", "outage"):
             raise Problem(400, "Sự kiện chưa được hỗ trợ.")
         if trip["state"] not in ("active", "pending"):
             raise Problem(409, "Hành trình hiện không thể đi tiếp.")
-        last = trip["proposal"] or trip["active"]
+        last = trip.get("previous_plan") or trip["proposal"] or trip["active"]
         if kind == "advance":
             if trip["state"] != "active":
                 raise Problem(409, "Hãy duyệt phương án trước khi đi tiếp.")
@@ -207,6 +211,8 @@ class Trips:
             trip["traffic"] = True
         else:
             trip["feed_available"] = False
+        # An incident supersedes the trial and the saved plan under the same revision lock.
+        trip.pop("previous_plan", None)
         result = self.calculate(trip)
         trip.update(active=None, state="pending" if result["safe"] else "blocked",
                     proposal=result if result["safe"] else None)

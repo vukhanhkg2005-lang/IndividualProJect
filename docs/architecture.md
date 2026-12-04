@@ -21,9 +21,9 @@ flowchart LR
 | Tài xế | Chuyến thuộc cookie phiên | Tạo chuyến, phát sự kiện và duyệt đề xuất của chính mình |
 | Người vận hành tại máy | Kho dữ liệu ứng dụng | Backup và restore qua CLI |
 
-Mỗi sự kiện tạo một giao dịch. Khi điều kiện thay đổi, phương án đang chạy bị đình chỉ ngay. Từ chối đề xuất đưa chuyến về trạng thái dừng. Yêu cầu mang revision cũ trả HTTP 409. Tại mỗi mốc mô phỏng, tài xế có thể tiến một chặng đã duyệt. Trạng thái được phục hồi từ SQLite khi tải lại.
+Mỗi sự kiện tạo một giao dịch. Khi điều kiện thay đổi, hệ thống hủy lựa chọn giữ lịch cũ nếu đang thử thời gian sạc và tính phương án theo điều kiện mới. Từ chối phương án sau sự cố đưa chuyến về trạng thái dừng. Yêu cầu mang revision cũ trả HTTP 409. Tại mỗi mốc mô phỏng, tài xế có thể tiến một chặng đã duyệt. Trạng thái được phục hồi từ SQLite khi tải lại.
 
-`POST /api/trips/{id}/charge-preview` tính thử thời gian sạc nhưng không ghi chuyến. `POST /api/trips/{id}/charge` tính lại toàn bộ hành trình trong giao dịch SQLite, đưa phương án an toàn sang trạng thái chờ duyệt. Hai API đòi cookie sở hữu chuyến, revision hiện hành, ID của trạm chưa phải lần sạc cuối và số phút nguyên từ 5 đến 120. Planner giữ các lần chỉnh đã được duyệt còn ở phía trước, tự chọn trạm trung gian nếu cần, và chặn phương án dưới 10% pin. Ước tính quãng đường trong thẻ chỉnh sạc dùng suất tiêu hao trung bình của đoạn còn lại; nghiệm thu an toàn dùng năng lượng của từng chặng.
+`POST /api/trips/{id}/charge-preview` tính thử thời gian sạc mà không ghi chuyến. `POST /api/trips/{id}/charge` tính lại toàn bộ hành trình trong giao dịch SQLite, lưu kế hoạch đã duyệt vào `previous_plan` và mở phương án mới để tài xế chọn. Hai API đòi cookie sở hữu chuyến, revision hiện hành, ID của trạm chưa phải lần sạc cuối và số phút nguyên từ 5 đến 120. Planner giữ các lần chỉnh đã được duyệt còn ở phía trước, tự chọn trạm trung gian nếu cần, và chặn phương án dưới 10% pin. Ước tính quãng đường trong thẻ chỉnh sạc dùng suất tiêu hao trung bình của đoạn còn lại. Kiểm tra an toàn dùng năng lượng của từng chặng.
 
 API trả lời câu hỏi chỉ có bộ phân loại tại máy và câu mẫu thuộc hành trình. Không cấu hình nhà cung cấp hội thoại bên ngoài. Các chủ đề chính trị, thể chế, lịch sử lãnh thổ và nội dung ngoài nghiệp vụ không có công cụ trả lời hay truyền dữ liệu tới API Trung Quốc.
 

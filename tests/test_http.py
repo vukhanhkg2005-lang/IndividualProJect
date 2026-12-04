@@ -182,6 +182,39 @@ class HTTPTest(unittest.TestCase):
         self.assertEqual(pending["proposal"]["stops"][0]["charge_min"], 10)
         self.assertEqual(self.client.request(path + "/decision", {"revision": 2, "accept": True})[1]["state"], "active")
 
+    def test_keep_approved_plan_after_trying_charge_change(self):
+        body = dict(origin="start", destination="end", vehicle_id="vf5", soc=25, weather="dry")
+        trip = self.client.request("/api/trips", body)[1]
+        path = "/api/trips/" + trip["id"]
+        _, pending = self.client.request(path + "/charge",
+                                         {"revision": 1, "station_id": "thaodien", "minutes": 10})
+        self.assertEqual(self.client.request(path)[1], pending)
+        status, kept = self.client.request(path + "/decision", {"revision": 2, "accept": False})
+        self.assertEqual(status, 200, kept)
+        self.assertEqual(kept["state"], "active")
+        self.assertEqual(kept["active"], trip["active"])
+        self.assertIsNone(kept["proposal"])
+
+    def test_incident_during_charge_review_invalidates_old_plan(self):
+        body = dict(origin="start", destination="end", vehicle_id="vf5", soc=25, weather="dry")
+        for kind in ("offline", "drain"):
+            with self.subTest(kind=kind):
+                trip = self.client.request("/api/trips", body)[1]
+                path = "/api/trips/" + trip["id"]
+                self.client.request(path + "/charge", {"revision": 1, "station_id": "thaodien", "minutes": 10})
+                status, latest = self.client.request(path + "/event", {"revision": 2, "kind": kind})
+                self.assertEqual(status, 200, latest)
+                self.assertIsNone(latest["active"])
+                self.assertNotIn("previous_plan", latest)
+                self.assertEqual(self.client.request(path + "/decision", {"revision": 2, "accept": False})[0], 409)
+                if latest["state"] == "pending":
+                    self.assertGreaterEqual(latest["proposal"]["min_soc"], 10)
+                    _, rejected = self.client.request(path + "/decision", {"revision": 3, "accept": False})
+                    self.assertEqual(rejected["state"], "blocked")
+                    self.assertIsNone(rejected["active"])
+                else:
+                    self.assertEqual(latest["state"], "blocked")
+
     def test_charge_edit_rejects_stale_foreign_or_last_stop(self):
         body = dict(origin="start", destination="end", vehicle_id="vf5", soc=25, weather="dry")
         trip = self.client.request("/api/trips", body)[1]

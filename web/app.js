@@ -137,9 +137,11 @@ function controls() {
   byId("charge-minutes").disabled = busy || disconnected;
   byId("charge-apply").disabled = busy || disconnected || !chargeEstimate?.safe;
   for (const button of document.querySelectorAll("[data-event]")) {
-    const needsStation = ["full", "offline"].includes(button.dataset.event);
-    button.disabled = busy || disconnected || trip?.state !== "active" || hasArrived() ||
-      (needsStation && !trip.active?.stops?.length);
+    const kind = button.dataset.event;
+    const needsStation = ["full", "offline"].includes(kind);
+    const simulatedPlan = trip?.previous_plan || activePlan();
+    button.disabled = busy || disconnected || !["active", "pending"].includes(trip?.state) ||
+      (kind === "advance" && trip.state !== "active") || (needsStation && !simulatedPlan?.stops?.length);
   }
 }
 
@@ -288,6 +290,8 @@ function showTrip(next) {
   }
   byId("trip-metrics").replaceChildren(...metrics);
   byId("review").hidden = !pending;
+  byId("accept").textContent = "Dùng phương án mới";
+  byId("reject").textContent = next.previous_plan ? "Giữ kế hoạch cũ" : "Dừng hành trình";
   const stop = plan?.stops?.[0];
   const adjustment = plan?.charge_adjustment;
   byId("review-detail").textContent = adjustment ?
@@ -295,7 +299,7 @@ function showTrip(next) {
       (adjustment.added_stations.length ? "; thêm " + adjustment.added_stations.map(place).join(", ") : "") +
       ". Pin thấp nhất dự kiến " + format(plan.min_soc) + "%." :
     stop ? stop.name + " · " + stopDetails(stop) : pending ? "Phương án mới đi thẳng đến đích." : "";
-  byId("simulator").hidden = next.state !== "active" || arrived;
+  byId("simulator").hidden = !["active", "pending"].includes(next.state);
   byId("trip-profile").textContent = [place(next.origin || "start"), place(next.destination || "end")].join(" – ") + " · " + (vehicles.find(v => v.id === next.vehicle_id)?.name || "Xe tham chiếu");
   renderLegs(plan);
   renderChargeTuner();
