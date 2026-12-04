@@ -174,6 +174,13 @@ class HTTPTest(unittest.TestCase):
         self.assertGreater(estimate["gain_soc"], 0)
         self.assertGreater(estimate["gain_km"], 0)
         self.assertIn("longthanh", estimate["added_stations"])
+        self.assertEqual(estimate["previous_next"]["id"], "longkhanh")
+        self.assertFalse(estimate["previous_next_reachable"])
+        self.assertEqual(estimate["next_point"]["id"], "longthanh")
+        self.assertTrue(estimate["next_point"]["simulated"])
+        self.assertGreaterEqual(estimate["next_point"]["arrival_soc"], 10)
+        self.assertAlmostEqual(estimate["time_delta_min"],
+                               estimate["proposed_total_min"] - trip["active"]["total_min"], places=1)
         self.assertEqual(self.client.request(path)[1]["state"], "active")
         status, pending = self.client.request(path + "/charge", edit)
         self.assertEqual(status, 200, pending)

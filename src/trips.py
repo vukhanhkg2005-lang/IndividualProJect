@@ -6,7 +6,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from .planner import charge_target_for_minutes, estimate_segments, plan
+from .planner import RESERVE, charge_target_for_minutes, estimate_segments, plan
 from .routes import preview
 from .vehicles import REFERENCE, VEHICLES
 
@@ -76,18 +76,39 @@ class Trips:
                      charge_target_for_minutes(round(arrival * 10), minutes, station["charger_kw"], vehicle) / 10)
         start_index = route["nodes"].index(station)
         remaining_nodes = route["nodes"][start_index:]
-        energy = estimate_segments(remaining_nodes, trip["weather"], trip["traffic"], vehicle)[0][-1]
+        energies, _ = estimate_segments(remaining_nodes, trip["weather"], trip["traffic"], vehicle)
         remaining_km = remaining_nodes[-1]["km"] - remaining_nodes[0]["km"]
-        kwh_per_km = energy / 1000 * vehicle.battery_kwh / remaining_km
-        gain_km = (departure - arrival) / 100 * vehicle.battery_kwh / kwh_per_km
-        old_ids = {s["id"] for s in trip["active"]["stops"]}
+        km_per_soc_point = remaining_km * 10 / energies[-1]
+        active = trip["active"]
+        old_ids = {s["id"] for s in active["stops"]}
+        old_leg = next(leg for leg in active["legs"] if leg["from_id"] == station_id)
+        node_indices = {node["id"]: i for i, node in enumerate(remaining_nodes)}
+        old_next_energy = energies[node_indices[old_leg["to_id"]]]
+        old_next_reachable = round(departure * 10) - old_next_energy >= RESERVE
+
+        def next_point(leg):
+            node = remaining_nodes[node_indices[leg["to_id"]]]
+            return dict(id=node["id"], name=node["name"], km=leg["km"], arrival_soc=leg["arrival_soc"],
+                        simulated=node.get("station_location") == "simulated",
+                        destination=node["id"] == remaining_nodes[-1]["id"])
+
+        new_leg = next((leg for leg in proposal["legs"] if leg["from_id"] == station_id), None)
         summary = dict(safe=proposal["safe"], station_id=station_id, minutes=minutes,
+                       station_simulated=station.get("station_location") == "simulated",
+                       previous_minutes=previous["charge_min"], previous_next=next_point(old_leg),
+                       previous_next_reachable=old_next_reachable,
+                       next_point=next_point(new_leg) if new_leg else None,
+                       previous_total_min=active["total_min"],
+                       proposed_total_min=proposal["total_min"] if proposal["safe"] else None,
+                       time_delta_min=round(proposal["total_min"] - active["total_min"], 1)
+                       if proposal["safe"] else None,
                        arrival_soc=arrival, departure_soc=departure,
-                       gain_soc=round(departure - arrival, 1), gain_km=round(gain_km, 1),
-                       range_km=round(max(0, departure - 10) / 100 * vehicle.battery_kwh / kwh_per_km, 1),
+                       gain_soc=round(departure - arrival, 1),
+                       gain_km=round((departure - arrival) * km_per_soc_point, 1),
+                       range_km=round(max(0, departure - RESERVE / 10) * km_per_soc_point, 1),
                        added_stations=[s["id"] for s in proposal["stops"] if s["id"] not in old_ids],
                        message=("Phương án mới giữ dự phòng pin tối thiểu 10%." if proposal["safe"] else
-                                "Không có trạm kế tiếp hoặc trung gian nào đủ gần để giữ 10% pin dự phòng."))
+                                "Chưa tìm được lộ trình giữ 10% pin với thời gian sạc này. Thử tăng số phút sạc."))
         if proposal["safe"]:
             proposal["charge_adjustment"] = summary
         return summary | {"plan": proposal if proposal["safe"] else None}

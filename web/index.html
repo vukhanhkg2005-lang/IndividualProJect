@@ -86,13 +86,13 @@
       <div class="charge-controls"><label for="charge-stop">Trạm sạc<select id="charge-stop"></select></label>
         <label for="charge-minutes">Thời gian <output id="charge-minutes-label" for="charge-minutes"></output>
           <input id="charge-minutes" type="range" min="5" max="120" step="1"></label></div>
-      <p id="charge-estimate" class="charge-estimate" role="status"></p>
-      <button id="charge-apply" class="primary" type="button" disabled>Đề xuất lộ trình mới</button>
+      <div id="charge-estimate" class="charge-estimate" role="status"></div>
+      <button id="charge-apply" class="primary" type="button" disabled>Xem phương án mới</button>
     </section>
     <div id="review" class="review" hidden>
       <strong>Duyệt thay đổi lộ trình</strong>
-      <p id="review-detail"></p>
-      <div class="actions"><button type="button" class="primary" id="accept">Duyệt phương án</button><button type="button" class="quiet" id="reject">Từ chối</button></div>
+      <div id="review-detail" class="review-detail"></div>
+      <div class="actions"><button type="button" class="primary" id="accept">Dùng phương án mới</button><button type="button" class="quiet" id="reject">Dừng hành trình</button></div>
     </div>
     <ol id="legs" class="legs" aria-label="Các chặng còn lại"></ol>
     <details id="simulator" class="extras"><summary>Mô phỏng diễn biến chuyến đi</summary>

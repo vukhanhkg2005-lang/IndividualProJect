@@ -214,6 +214,34 @@ function chargeEdit() {
     minutes: Number(byId("charge-minutes").value)};
 }
 
+function chargeComparison(card, adjustment) {
+  const {next_point: next, previous_next: old} = adjustment;
+  if (next) {
+    const nextName = next.name + (next.simulated ? " (trạm giả lập)" : "");
+    const heading = next.id !== old.id ? old.name + " → " + nextName :
+      (next.destination ? "Đi thẳng đến " : "Trạm kế tiếp: ") + nextName;
+    card.append(element("strong", heading),
+      element("p", format(next.km) + " km từ điểm sạc · Đến nơi còn khoảng " + format(next.arrival_soc) + "% pin."));
+    if (!adjustment.previous_next_reachable && next.id !== old.id) {
+      card.append(element("p", "Với số phút này, chặng " + format(old.km) + " km đến " +
+        old.name + " sẽ xuống dưới 10% pin."));
+    }
+  } else {
+    card.append(element("strong", adjustment.message));
+  }
+  card.append(element("p", "Pin tại trạm: " + format(adjustment.arrival_soc) + "% → " +
+    format(adjustment.departure_soc) + "% (+" + format(adjustment.gain_soc) +
+    " điểm %, thêm khoảng " + format(adjustment.gain_km) +
+    " km). Tầm đi đến ngưỡng 10%: khoảng " + format(adjustment.range_km) + " km."));
+  if (next) {
+    const delta = adjustment.time_delta_min;
+    const difference = delta === 0 ? "không đổi" :
+      (delta > 0 ? "lâu hơn " : "nhanh hơn ") + format(Math.abs(delta)) + " phút";
+    card.append(element("p", "Tổng thời gian còn lại theo mô hình: " + format(adjustment.previous_total_min) +
+      " → " + format(adjustment.proposed_total_min) + " phút (" + difference + ")."));
+  }
+}
+
 function scheduleChargePreview() {
   ++chargePreviewVersion;
   clearTimeout(chargePreviewTimer);
@@ -230,12 +258,8 @@ function scheduleChargePreview() {
       if (version !== chargePreviewVersion || trip?.id !== id || trip.revision !== edit.revision) return;
       chargeEstimate = result;
       byId("charge-estimate").dataset.unsafe = String(!result.safe);
-      const added = result.added_stations.length ?
-        " Cần thêm trạm trung gian: " + result.added_stations.map(place).join(", ") + "." : "";
-      byId("charge-estimate").textContent =
-        "Nạp thêm " + format(result.gain_soc) + "% pin (≈ " + format(result.gain_km) +
-        " km). Rời trạm với " + format(result.departure_soc) + "% pin; tầm đi tới ngưỡng 10% ≈ " +
-        format(result.range_km) + " km." + added + (result.safe ? "" : " " + result.message);
+      byId("charge-estimate").replaceChildren();
+      chargeComparison(byId("charge-estimate"), result);
       controls();
     } catch (error) {
       if (version !== chargePreviewVersion) return;
@@ -294,11 +318,16 @@ function showTrip(next) {
   byId("reject").textContent = next.previous_plan ? "Giữ kế hoạch cũ" : "Dừng hành trình";
   const stop = plan?.stops?.[0];
   const adjustment = plan?.charge_adjustment;
-  byId("review-detail").textContent = adjustment ?
-    "Sạc " + adjustment.minutes + " phút tại " + place(adjustment.station_id) +
-      (adjustment.added_stations.length ? "; thêm " + adjustment.added_stations.map(place).join(", ") : "") +
-      ". Pin thấp nhất dự kiến " + format(plan.min_soc) + "%." :
-    stop ? stop.name + " · " + stopDetails(stop) : pending ? "Phương án mới đi thẳng đến đích." : "";
+  const review = byId("review-detail");
+  review.replaceChildren();
+  if (pending && adjustment?.next_point) {
+    review.append(element("p", "Sạc tại " + place(adjustment.station_id) +
+      (adjustment.station_simulated ? " (trạm giả lập)" : "") + ": " +
+      format(adjustment.previous_minutes) + " → " + format(adjustment.minutes) + " phút."));
+    chargeComparison(review, adjustment);
+  } else if (pending) {
+    review.append(element("p", stop ? stop.name + " · " + stopDetails(stop) : "Phương án mới đi thẳng đến đích."));
+  }
   byId("simulator").hidden = !["active", "pending"].includes(next.state);
   byId("trip-profile").textContent = [place(next.origin || "start"), place(next.destination || "end")].join(" – ") + " · " + (vehicles.find(v => v.id === next.vehicle_id)?.name || "Xe tham chiếu");
   renderLegs(plan);

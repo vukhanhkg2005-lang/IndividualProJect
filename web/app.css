@@ -136,6 +136,8 @@ button:disabled{opacity:.52}
 .charge-controls output{color:#f2cd8e}
 .charge-estimate{min-height:3em;margin:12px 0;color:#c9c2b6}
 .charge-estimate[data-unsafe="true"]{color:#ffbaab}
+.charge-estimate p,.review-detail p{margin:.35rem 0}
+.review-detail{margin:.4rem 0 .85rem}
 body.drive .charge-tuner{display:none}
 @media(max-width:600px){.charge-controls{grid-template-columns:1fr}.charge-tuner{padding:15px}}
 
