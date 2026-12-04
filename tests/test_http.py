@@ -181,12 +181,23 @@ class HTTPTest(unittest.TestCase):
         self.assertGreaterEqual(estimate["next_point"]["arrival_soc"], 10)
         self.assertAlmostEqual(estimate["time_delta_min"],
                                estimate["proposed_total_min"] - trip["active"]["total_min"], places=1)
-        self.assertEqual(self.client.request(path)[1]["state"], "active")
+        self.assertEqual(self.client.request(path)[1], trip)
+        suggested = self.client.request(path + "/charge-preview", edit | {"minutes": 34})[1]["activity"]
+        self.assertGreaterEqual(suggested["spare_min"], 0)
+        self.assertEqual(suggested["total_min"] + suggested["spare_min"], 34)
+        self.assertEqual(estimate["activity"]["name"], "WinMart")
+        self.assertEqual(estimate["activity"]["spare_min"], 0)
+        self.assertIsNone(self.client.request(path + "/charge-preview", edit | {"minutes": 5})[1]["activity"])
         status, pending = self.client.request(path + "/charge", edit)
         self.assertEqual(status, 200, pending)
         self.assertEqual(pending["state"], "pending")
         self.assertIsNone(pending["active"])
         self.assertEqual(pending["proposal"]["stops"][0]["charge_min"], 10)
+        question = {"trip_id": trip["id"], "text": "Tôi nên làm gì trong lúc sạc?"}
+        reply = self.client.request("/api/ask", question)[1]["answer"]
+        self.assertIn("Phương án mới", reply)
+        self.assertIn("WinMart", reply)
+        self.assertIn("10 phút, dư 0 phút", reply)
         self.assertEqual(self.client.request(path + "/decision", {"revision": 2, "accept": True})[1]["state"], "active")
 
     def test_keep_approved_plan_after_trying_charge_change(self):

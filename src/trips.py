@@ -102,6 +102,7 @@ class Trips:
                        proposed_total_min=proposal["total_min"] if proposal["safe"] else None,
                        time_delta_min=round(proposal["total_min"] - active["total_min"], 1)
                        if proposal["safe"] else None,
+                       activity=changed.get("activity") if changed else None,
                        arrival_soc=arrival, departure_soc=departure,
                        gain_soc=round(departure - arrival, 1),
                        gain_km=round((departure - arrival) * km_per_soc_point, 1),

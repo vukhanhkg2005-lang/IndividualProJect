@@ -120,6 +120,10 @@ def match_amenities(stops, nodes):
         options = [a for a in by_id[stop["id"]]["amenities"] if 2*a["walk_min"] + a["visit_min"] <= stop["charge_min"]]
         best = max(options, key=lambda a: (a["visit_min"], -a["walk_min"]), default=None)
         stop["amenity"] = best["name"] if best else None
+        if best:
+            total = 2 * best["walk_min"] + best["visit_min"]
+            stop["activity"] = dict(name=best["name"], walk_min=best["walk_min"], total_min=total,
+                                    spare_min=stop["charge_min"] - total)
     return stops
 
 

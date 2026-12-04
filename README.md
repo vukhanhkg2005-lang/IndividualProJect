@@ -15,13 +15,17 @@ Mở **http://127.0.0.1:8765**. Dừng bằng Ctrl+C. Muốn dùng cổng khác,
 ## Kịch bản kiểm duyệt khoảng hai phút
 
 1. Chọn **TP.HCM – Phan Thiết**, VF 6 Eco, pin **58%** và **Trời khô**. Xem tầm đi tới khi còn 10% pin. Đổi sang VF 5 Plus để so sánh rồi bấm **Lập kế hoạch sạc**.
-2. Trong **Mô phỏng diễn biến chuyến đi**, chọn **Trạm đầy**. Xem trạm thay thế, tải lại trang, sau đó bấm **Duyệt phương án**. Tiến từng chặng đến đích.
-3. Tạo chuyến mới. Thử **Pin tụt nhanh**, **Kẹt đường**, **Trạm hỏng** hoặc **Mất kết nối trạm**. Khi không đủ dự phòng, hệ thống dừng. Từ chối một phương án cũng dừng chuyến.
+2. Trong **Mô phỏng diễn biến chuyến đi**, chọn **Trạm đầy**. Xem trạm thay thế, tải lại trang, sau đó bấm **Dùng phương án mới**. Tiến từng chặng đến đích.
+3. Tạo chuyến mới. Thử **Pin tụt nhanh**, **Kẹt đường**, **Trạm hỏng** hoặc **Mất kết nối trạm**. Khi không đủ dự phòng, hệ thống dừng. Sau sự cố, tài xế có thể chọn **Dừng hành trình**.
 4. Hỏi “Pin còn bao nhiêu?”, “Tổng thời gian chờ và sạc?” hoặc “Trong lúc sạc làm gì?” rồi thử **Chế độ lái xe** để xem thông tin ngắn. Dùng cửa sổ riêng tư để kiểm tra việc tách phiên.
 5. Đổi sang khu vực TP.HCM – Vũng Tàu, lập chuyến chiều đi hoặc chiều về. Chọn trạm Bà Rịa trên bản đồ và lọc **Ăn uống**, **Vui chơi** hoặc **Nghỉ ngơi**. Tên địa điểm, quãng đường đi bộ ước tính và thời gian ghé giúp đánh giá khả năng quay lại kịp giờ.
-6. Chọn **TP.HCM – Phan Thiết**, VF 5 Plus, pin **25%**. Kế hoạch có hai lần sạc. Kéo lần sạc Thảo Điền xuống **10 phút**: xem pin nạp thêm, tầm đi và trạm trung gian Long Thành. Bấm **Đề xuất lộ trình mới** rồi **Duyệt phương án**.
+6. Chọn **TP.HCM – Phan Thiết**, VF 5 Plus, pin **25%**. Kéo lần sạc Thảo Điền từ 34 xuống **10 phút** và xem trạm kế tiếp, pin đến trạm, thời gian tới đích và số phút dư để ghé tiện ích. Bấm **Xem phương án mới**, thử **Giữ kế hoạch cũ**, rồi thử lại và chọn **Dùng phương án mới**.
 7. Chọn **TP.HCM – Cần Thơ**, đi từ Chợ Bến Thành đến Chợ Cần Thơ. Xem các trạm giả lập tại Mỹ Tho, Cái Bè và Vĩnh Long; thử chiều ngược và lọc tiện ích gần trạm.
 8. Trong **Mẫu xe**, chuyển lần lượt VF 3, VF 7, VF 8 và VF 9. Kiểm tra ảnh xe cùng nền, hướng đầu xe, dung lượng pin và tầm đi dự kiến thay đổi theo mẫu.
+
+## Kiểm duyệt với tài xế
+
+Khi kiểm duyệt với người lần đầu dùng, đưa kịch bản ở bước 6 cho 5 tài xế và để họ tự thao tác. Mục tiêu đề xuất là ít nhất 4/5 người tự tìm được trạm tiếp theo, giải thích được lý do đổi trạm và giữ lại được kế hoạch cũ.
 
 ## Chạy lại kiểm thử
 

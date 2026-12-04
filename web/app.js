@@ -183,8 +183,13 @@ function metric(label, value) {
 function stopDetails(stop) {
   const parts = ["Sạc " + format(stop.charge_min) + " phút"];
   if (stop.queue_min > 0) parts.unshift("Chờ " + format(stop.queue_min) + " phút");
-  if (stop.amenity) parts.push(stop.amenity);
+  if (stop.amenity && !stop.activity) parts.push(stop.amenity);
   return parts.join(" · ");
+}
+
+function activityDetails(activity) {
+  return activity.name + " · Đi bộ " + format(activity.walk_min) + " phút một chiều. Cả đi, ghé và về " +
+    format(activity.total_min) + " phút, dư " + format(activity.spare_min) + " phút theo ước tính.";
 }
 
 function renderLegs(plan) {
@@ -196,6 +201,7 @@ function renderLegs(plan) {
     const row = element("li");
     row.append(element("strong", "Sạc tại " + currentStop.name),
       element("p", stopDetails(currentStop) + " · rời trạm với " + format(currentStop.departure_soc) + "% pin", "leg-info"));
+    if (currentStop.activity) row.append(element("p", activityDetails(currentStop.activity), "leg-info"));
     list.append(row);
   }
   for (const leg of plan.legs) {
@@ -205,6 +211,7 @@ function renderLegs(plan) {
       element("p", format(leg.km) + " km từ " + place(leg.from_id) + " · " +
         format(leg.drive_min) + " phút lái · còn " + format(leg.arrival_soc) + "% pin", "leg-info"));
     if (stop) item.append(element("p", stopDetails(stop), "leg-info"));
+    if (stop?.activity) item.append(element("p", activityDetails(stop.activity), "leg-info"));
     list.append(item);
   }
 }
@@ -239,6 +246,8 @@ function chargeComparison(card, adjustment) {
       (delta > 0 ? "lâu hơn " : "nhanh hơn ") + format(Math.abs(delta)) + " phút";
     card.append(element("p", "Tổng thời gian còn lại theo mô hình: " + format(adjustment.previous_total_min) +
       " → " + format(adjustment.proposed_total_min) + " phút (" + difference + ")."));
+    card.append(element("p", adjustment.activity ? activityDetails(adjustment.activity) :
+      "Chưa có điểm ăn nghỉ vừa với thời gian sạc này."));
   }
 }
 

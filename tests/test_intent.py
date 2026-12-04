@@ -36,3 +36,14 @@ class IntentTest(unittest.TestCase):
             stops=[], min_soc=20, total_min=80))
         self.assertIn("không cần sạc", answer("Sạc mất bao lâu?", trip))
         self.assertIn("không cần sạc", answer("Làm gì trong lúc sạc?", trip))
+
+    def test_activity_reply_uses_edited_stop_and_keeps_timing(self):
+        activity = dict(name="Quán cà phê " * 20, walk_min=4, total_min=23, spare_min=7)
+        trip = dict(state="pending", previous_plan={"safe": True}, proposal=dict(
+            charge_adjustment={"station_id": "b"},
+            stops=[dict(id="a", name="Trạm A", charge_min=10),
+                   dict(id="b", name="Trạm B", charge_min=30, activity=activity)]))
+        reply = answer("Tôi nên làm gì trong lúc sạc?", trip)
+        self.assertIn("Phương án mới", reply)
+        self.assertIn("23 phút, dư 7 phút", reply)
+        self.assertLessEqual(len(reply), 160)

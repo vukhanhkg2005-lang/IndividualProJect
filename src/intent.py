@@ -51,13 +51,17 @@ def answer(text, trip):
         return HOLD
     if trip is None:
         return "Hãy lập hành trình để tôi kiểm tra pin và điểm sạc."
-    if trip["state"] == "pending":
+    comparing_activity = trip["state"] == "pending" and label == "amenity" and trip.get("previous_plan")
+    if trip["state"] == "pending" and not comparing_activity:
         return "Có phương án mới. Hãy xem và duyệt trước khi đi tiếp."
     if trip["state"] == "blocked":
         return "Hành trình đang dừng. Hãy kiểm tra pin và điều kiện trạm trước khi tiếp tục."
-    plan = trip["active"]
+    plan = trip["proposal"] if comparing_activity else trip["active"]
     stops = plan["stops"]
     first = stops[0] if stops else None
+    if comparing_activity:
+        edited_id = plan["charge_adjustment"]["station_id"]
+        first = next((stop for stop in stops if stop["id"] == edited_id), first)
     if label == "energy":
         arrival = f' Đến {first["name"]} còn {first["arrival_soc"]:g}%.' if first else ""
         return f'Pin hiện tại {trip["soc"]:g}%.{arrival} Thấp nhất dự báo {plan["min_soc"]:g}%.'
@@ -67,9 +71,20 @@ def answer(text, trip):
     if label == "amenity":
         if not first:
             return "Chuyến này không cần sạc, bạn có thể đi thẳng tới đích."
-        if first and first.get("amenity"):
+        if activity := first.get("activity"):
+            prefix = "Phương án mới. " if comparing_activity else ""
+            timing = (f' Sạc {first["charge_min"]:g} phút. Đi bộ một chiều {activity["walk_min"]:g} phút. '
+                      f'Cả đi, ghé và về {activity["total_min"]:g} phút, dư {activity["spare_min"]:g} phút.')
+            name = activity["name"]
+            limit = 160 - len(prefix) - len("Ghé .") - len(timing)
+            if len(name) > limit:
+                name = name[:limit - 1].rstrip() + "…"
+            return f"{prefix}Ghé {name}.{timing}"
+        if first.get("amenity"):
             return (f'Tại {first["name"]}, sạc khoảng {first["charge_min"]:g} phút. '
                     f'Bạn có thể ghé {first["amenity"]}; quay lại trước khi sạc xong.')[:160]
+        if comparing_activity:
+            return f'Phương án mới sạc {first["charge_min"]:g} phút. Chưa có điểm ăn nghỉ phù hợp.'
         return (f'Tại {first["name"]}, sạc khoảng {first["charge_min"]:g} phút. '
                 "Chưa có điểm ăn nghỉ phù hợp; hãy ở gần xe.")[:160]
     if label == "charge":
