@@ -12,6 +12,8 @@ python -m src.server
 
 Mở **http://127.0.0.1:8765**. Dừng bằng Ctrl+C. Muốn dùng cổng khác, thêm `--port 8766`. Trạng thái chuyến nằm dưới `.local/`, được Git bỏ qua. Hệ thống chỉ lắng nghe loopback.
 
+Để bật phân loại bổ sung bằng NVIDIA, sao chép `.env.example` thành `.env`, điền `OPENROUTER_API_KEY` rồi khởi động lại server. Cấu hình dùng `nvidia/nemotron-3.5-lightning:free`. Khi thiếu khóa hoặc dịch vụ gián đoạn, chatbot dùng bộ phân loại cục bộ. [Cách giới hạn dữ liệu gửi đi](docs/model.md)
+
 ## Kịch bản kiểm duyệt khoảng hai phút
 
 1. Chọn **TP.HCM – Phan Thiết**, VF 6 Eco, pin **58%** và **Trời khô**. Xem tầm đi tới khi còn 10% pin. Đổi sang VF 5 Plus để so sánh rồi bấm **Lập kế hoạch sạc**.

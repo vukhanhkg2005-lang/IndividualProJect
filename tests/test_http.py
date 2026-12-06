@@ -8,6 +8,7 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest.mock import Mock
 
 from src.server import ROOT, serve
 
@@ -130,6 +131,7 @@ class HTTPTest(unittest.TestCase):
         self.assertEqual(self.client.request("/api/corridor", Origin="https://example.org")[0], 403)
         self.assertEqual(self.client.request("/api/corridor", Host="example.org")[0], 403)
         self.assertEqual(self.client.request("/.local/main.sqlite3")[0], 404)
+        self.assertEqual(self.client.request("/.env")[0], 404)
         self.assertEqual(self.client.request("/api/trips", {"soc": True, "weather": "rain"})[0], 400)
         self.assertEqual(self.client.request("/api/trips", {"soc": 50, "weather": "dry", "owner": "x"})[0], 400)
         question = "Email synthetic@example.invalid, pin còn bao nhiêu?"
@@ -141,6 +143,19 @@ class HTTPTest(unittest.TestCase):
         self.assertNotIn(trip["id"], "".join(captured.output))
         for asset in ("/", "/app.js", "/app.css"):
             self.assertEqual(self.client.request(asset)[0], 200)
+
+    def test_ask_calls_router_after_session_check_and_uses_planner_facts(self):
+        _, trip = self.create()
+        self.server.intent_router = Mock(return_value="energy")
+        question = {"trip_id": trip["id"], "text": "Mưa thì tới trạm còn bao nhiêu pin?"}
+        foreign = Client(self.server.server_port)
+        self.assertEqual(foreign.request("/api/ask", question)[0], 404)
+        self.server.intent_router.assert_not_called()
+        status, reply = self.client.request("/api/ask", question)
+        self.assertEqual(status, 200)
+        self.server.intent_router.assert_called_once()
+        self.assertIn("58%", reply["answer"])
+        self.assertLessEqual(len(reply["answer"]), 160)
 
     def test_new_event_supersedes_unapproved_proposal(self):
         path, _ = self.create()

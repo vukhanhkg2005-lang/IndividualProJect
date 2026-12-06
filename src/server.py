@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .intent import answer
+from .openrouter import load_openrouter
 from .trips import Problem, Trips, fields
 from .routes import Routes
 from .vehicles import VEHICLES
@@ -117,7 +118,7 @@ class Handler(BaseHTTPRequestHandler):
                 if type(body["trip_id"]) is not str:
                     raise Problem(400, "Mã hành trình không hợp lệ.")
                 trip = service.get(owner, body["trip_id"])
-            result = {"answer": answer(question, trip)[:160]}
+            result = {"answer": answer(question, trip, remote=self.server.intent_router)[:160]}
         else:
             raise Problem(404, "Không tìm thấy tài nguyên.")
         # Log only fixed action categories and result codes.
@@ -141,10 +142,11 @@ class Handler(BaseHTTPRequestHandler):
     do_POST = dispatch
 
 
-def serve(port, path):
+def serve(port, path, *, intent_router=None):
     routes = Routes()
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.trips = Trips(path, routes)
+    server.intent_router = intent_router
     return server
 
 
@@ -156,7 +158,8 @@ def main():
     if not SLOT.fullmatch(args.slot):
         parser.error("invalid local database slot")
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    with serve(args.port, ROOT / ".local" / (args.slot + ".sqlite3")) as server:
+    with serve(args.port, ROOT / ".local" / (args.slot + ".sqlite3"),
+               intent_router=load_openrouter(ROOT / ".env")) as server:
         print(f"http://127.0.0.1:{server.server_port}", flush=True)
         server.serve_forever()
 
