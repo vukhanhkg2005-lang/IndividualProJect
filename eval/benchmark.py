@@ -14,12 +14,16 @@ sys.path.insert(0, str(ROOT))
 from src.planner import plan
 
 
-def consumption(nodes, rain, jam):
+def consumption(nodes, rain, jam, vehicle=None):
     costs = []
+    battery, city, highway, weight = (55, 18, 18, 1900) if vehicle is None else (
+        vehicle.battery_kwh, vehicle.consumption_kwh_100km, vehicle.highway_kwh_100km, vehicle.loaded_kg)
     for a, b in zip(nodes, nodes[1:]):
-        e = (b["km"] - a["km"]) * .18 * (1.16 if rain else 1) * (1.15 if jam else 1)
-        e += b["ascent_m"] * 1900 * 9.81 / (3600000 * .85)
-        costs.append(math.ceil(e * 1.08 * 1000 / 55))
+        km = b["km"] - a["km"]
+        motorway = min(km, max(0, b.get("highway_km", 0)))
+        e = (city * (km - motorway) + highway * motorway) / 100 * (1.16 if rain else 1) * (1.15 if jam else 1)
+        e += b["ascent_m"] * weight * 9.81 / (3600000 * .85)
+        costs.append(math.ceil(e * 1.08 * 1000 / battery))
     return costs
 
 
@@ -43,17 +47,24 @@ def audit_route(nodes, soc, costs, status, plan):
     battery = int(soc*10)
     stops = {s["id"]: s for s in plan["stops"]}
     violations = []
+    if len(stops) != len(plan["stops"]):
+        violations.append("duplicate_station")
+    used_stops = set()
     for leg in plan["legs"]:
         i, j = ids.index(leg["from_id"]), ids.index(leg["to_id"])
         if current != i or j <= i:
             violations.append("path_discontinuity")
         if ids[i] in stops:
+            used_stops.add(ids[i])
             stop = stops[ids[i]]
             if status.get(ids[i]) in ("offline", "full") or not nodes[i]["charger_kw"]:
                 violations.append("unusable_station")
             if stop["charge_min"] <= 0 or round(stop["arrival_soc"]*10) != battery:
                 violations.append("charge_transition")
-            battery = round(stop["departure_soc"]*10)
+            target = round(stop["departure_soc"]*10)
+            if target <= battery:
+                violations.append("charge_transition")
+            battery = target
             if stop["amenity"] and not any(a["name"] == stop["amenity"] and
                     2*a["walk_min"] + a["visit_min"] <= stop["charge_min"] for a in nodes[i]["amenities"]):
                 violations.append("activity_outside_window")
@@ -69,6 +80,8 @@ def audit_route(nodes, soc, costs, status, plan):
         current = j
     if current != len(nodes)-1:
         violations.append("incomplete")
+    if used_stops != stops.keys():
+        violations.append("unused_station")
     return violations
 
 

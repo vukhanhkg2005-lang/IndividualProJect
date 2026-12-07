@@ -35,6 +35,7 @@ Khi kiểm duyệt với người lần đầu dùng, đưa kịch bản ở bư
 python -m unittest discover -s tests -v
 python eval/benchmark.py
 python eval/http_latency.py
+python eval/quality_gate.py --baseline --report docs/eval_report.md --json eval/poc-baseline.json
 ```
 
 - [Brief, nhu cầu và tiêu chuẩn nghiệm thu](docs/brief.md)
@@ -45,5 +46,6 @@ python eval/http_latency.py
 - [Huấn luyện mô hình local](docs/model.md)
 - [Vận hành, bảo vệ dữ liệu và khôi phục](docs/operations.md)
 - [Báo cáo nghiệm thu](docs/acceptance.md)
+- [Baseline Phase 2 và quality gate](docs/eval_report.md)
 
 Mức pin và thời gian sạc là ước tính theo mẫu xe đã chọn. Đường và tiện ích lấy từ nguồn mở. Vị trí sạc dùng để thử nghiệm, công suất, tình trạng và hàng chờ trụ được mô phỏng. PoC phục vụ duyệt tại máy.
