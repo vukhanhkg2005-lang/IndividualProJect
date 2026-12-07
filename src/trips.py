@@ -1,20 +1,15 @@
 """Trip ownership and transitions, persisted atomically in SQLite."""
+import hashlib
 import json
 import math
 import secrets
-import sqlite3
-from contextlib import closing
-from pathlib import Path
 
+from .agent.graph import AgentGraph, RequestContext, telemetry
+from .agent.safety import validate_plan
 from .planner import RESERVE, charge_target_for_minutes, estimate_segments, plan
 from .routes import preview
+from .trip_store import Problem, TripStore
 from .vehicles import REFERENCE, VEHICLES
-
-
-class Problem(Exception):
-    def __init__(self, status, message):
-        super().__init__(message)
-        self.status = status
 
 
 def fields(body, required, optional=()):
@@ -22,35 +17,38 @@ def fields(body, required, optional=()):
         raise Problem(400, "Thông tin gửi lên chưa đúng mẫu.")
 
 
-def create_schema(db):
-    db.execute("CREATE TABLE IF NOT EXISTS trips (id TEXT PRIMARY KEY, owner TEXT NOT NULL, body TEXT NOT NULL)")
-
-
 class Trips:
-    def __init__(self, path, routes):
-        self.path = Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+    def __init__(self, path, routes, *, checkpointer=None):
+        self.store = TripStore(path)
+        self.path = self.store.path
         self.routes = routes
         self.corridor = routes.legacy
-        with closing(sqlite3.connect(self.path)) as db, db:
-            create_schema(db)
+        self.agent = AgentGraph(self.path.with_suffix(".graph.sqlite3"), checkpointer=checkpointer)
 
-    def calculate(self, trip, charge_override=None):
-        route = self.routes.select(trip["origin"], trip["destination"]) if "origin" in trip else self.corridor
-        statuses = trip["statuses"]
+    def route_for(self, trip):
+        return self.routes.select(trip["origin"], trip["destination"]) if "origin" in trip else self.corridor
+
+    @staticmethod
+    def vehicle_for(trip):
+        return VEHICLES.get(trip.get("vehicle_id"), REFERENCE)
+
+    def calculate(self, trip, charge_override=None, excluded=()):
+        route = self.route_for(trip)
+        statuses = dict(trip["statuses"])
         if not trip["feed_available"]:
             # Unknown occupancy cannot support a proposed stop.
             statuses = {n["id"]: "offline" for n in route["nodes"] if n["charger_kw"] > 0}
+        statuses.update(dict.fromkeys(excluded, "offline"))
         active_overrides = trip["active"].get("charge_overrides", {}) if charge_override and trip["active"] else {}
         remaining_ids = {stop["id"] for stop in trip["active"]["stops"]} if trip["active"] else set()
         active_overrides = {station: minutes for station, minutes in active_overrides.items()
-                            if station in remaining_ids}
+                            if station in remaining_ids and station not in excluded}
         return plan(route, soc=trip["soc"], start_id=trip["checkpoint"],
                     weather=trip["weather"], statuses=statuses, traffic=trip["traffic"],
-                    vehicle=VEHICLES.get(trip.get("vehicle_id"), REFERENCE),
+                    vehicle=self.vehicle_for(trip),
                     charge_override=charge_override, charge_overrides=active_overrides)
 
-    def charge_option(self, trip, body):
+    def charge_option(self, trip, body, excluded=()):
         fields(body, ("revision", "station_id", "minutes"))
         if type(body["revision"]) is not int or body["revision"] != trip["revision"]:
             raise Problem(409, "Hành trình đã thay đổi. Hãy tải lại trước khi duyệt.")
@@ -62,10 +60,12 @@ class Trips:
         eligible = {s["id"]: s for s in trip["active"]["stops"][:-1]}
         if station_id not in eligible:
             raise Problem(409, "Chỉ điều chỉnh một lần sạc chưa phải cuối trong kế hoạch hiện tại.")
-        route = self.routes.select(trip["origin"], trip["destination"]) if "origin" in trip else self.corridor
-        vehicle = VEHICLES.get(trip.get("vehicle_id"), REFERENCE)
+        route = self.route_for(trip)
+        vehicle = self.vehicle_for(trip)
+        if station_id in excluded:
+            return dict(safe=False, plan=None, message="Trạm đã chọn không đạt kiểm tra an toàn.")
         try:
-            proposal = self.calculate(trip, {"station_id": station_id, "minutes": minutes})
+            proposal = self.calculate(trip, {"station_id": station_id, "minutes": minutes}, excluded)
         except ValueError as error:
             raise Problem(400, str(error)) from None
         previous = eligible[station_id]
@@ -115,8 +115,33 @@ class Trips:
         return summary | {"plan": proposal if proposal["safe"] else None}
 
     def preview_charge(self, owner, trip_id, body):
-        with closing(sqlite3.connect(self.path)) as db:
-            return self.charge_option(self.read(db, owner, trip_id), body)
+        return self.review_charge(self.get(owner, trip_id), body)
+
+    def review_charge(self, trip, body):
+        initial = None
+
+        def calculate(excluded):
+            nonlocal initial
+            option = self.charge_option(trip, body, excluded)
+            if initial is None:
+                initial = option
+            return option["plan"], option
+
+        result = self.agent.run({"action": "charge"}, self.context(trip, calculate=calculate))
+        if result["proposed_plan"]:
+            return result["option"]
+        return initial | dict(safe=False, plan=None, next_point=None,
+                              message=result["option"]["message"] if result["violation"] == "unreachable"
+                              else "Phương án không đạt kiểm tra an toàn.")
+
+    def context(self, trip=None, **options):
+        return RequestContext(trip=trip, route=self.route_for(trip) if trip else None,
+                              vehicle=self.vehicle_for(trip) if trip else None, **options)
+
+    def plan_for(self, trip, *, incident=None):
+        context = self.context(trip, calculate=lambda excluded: (self.calculate(trip, excluded=excluded), None))
+        action = "plan" if incident is None else "incident"
+        return self.agent.run({"action": action, "active_incident": incident}, context)["proposed_plan"]
 
     def inputs(self, body):
         fields(body, ("soc", "weather"), ("origin", "destination", "vehicle_id"))
@@ -147,51 +172,142 @@ class Trips:
         if set(body) - {"soc", "weather"}:
             trip.update(origin=route["nodes"][0]["id"], destination=route["nodes"][-1]["id"],
                         vehicle_id=vehicle.id, initial_soc=body["soc"])
-        result = self.calculate(trip)
-        trip.update(state="active" if result["safe"] else "blocked",
-                    active=result if result["safe"] else None, message=result["message"])
-        with closing(sqlite3.connect(self.path)) as db, db:
+        result = self.plan_for(trip)
+        trip.update(state="active" if result else "blocked", active=result,
+                    message=result["message"] if result else "Chưa đủ dự phòng 10% cho hành trình này.")
+        with self.store.connect(write=True) as db:
             db.execute("INSERT INTO trips VALUES (?, ?, ?)", (trip["id"], owner, json.dumps(trip)))
         return trip
 
-    @staticmethod
-    def read(db, owner, trip_id):
-        row = db.execute("SELECT body FROM trips WHERE id=? AND owner=?", (trip_id, owner)).fetchone()
-        if row is None:
-            raise Problem(404, "Không tìm thấy hành trình trong phiên này.")
-        return json.loads(row[0])
-
     def get(self, owner, trip_id):
-        with closing(sqlite3.connect(self.path)) as db:
-            return self.read(db, owner, trip_id)
+        with self.store.connect() as db:
+            trip, job = self._read(db, owner, trip_id)
+        if job and job[2] is not None:
+            return self._finalize_decision(owner, trip_id, trip["revision"], recover=True)
+        return trip
+
+    def _read(self, db, owner, trip_id):
+        trip = self.store.read(db, owner, trip_id)
+        job = self.store.approval(db, trip_id, trip["revision"]) if trip["state"] == "pending" else None
+        return trip, job
+
+    def ask(self, owner, trip_id, question, driving_mode, remote):
+        trip = None
+        stored_mode, history = False, []
+        if trip_id is not None:
+            with self.store.connect() as db:
+                trip, job = self._read(db, owner, trip_id)
+                stored_mode, history = self.store.dialogue(db, trip_id)
+            if job and job[2] is not None:
+                trip = self._finalize_decision(owner, trip_id, trip["revision"], recover=True)
+        context = self.context(trip, question=question, remote=remote)
+        result = self.agent.run(telemetry(context) | {
+            "action": "ask", "driving_mode": stored_mode if driving_mode is None else driving_mode,
+            "conversation_history": history,
+        }, context)
+        if trip:
+            self.store.remember_intent(trip_id, result["driving_mode"], result["conversation_history"][-1])
+        return result["answer"]
 
     def change(self, owner, trip_id, action, body):
         if action == "charge":
             fields(body, ("revision", "station_id", "minutes"))
         elif action == "decision":
             fields(body, ("revision", "accept"))
+            return self._claim_decision(owner, trip_id, body["revision"], body["accept"])
         elif action == "event":
             fields(body, ("revision", "kind"))
         else:
             raise Problem(404, "Không tìm thấy tài nguyên.")
-        with closing(sqlite3.connect(self.path)) as db, db:
-            db.execute("BEGIN IMMEDIATE")
-            trip = self.read(db, owner, trip_id)
-            if type(body["revision"]) is not int or body["revision"] != trip["revision"]:
-                raise Problem(409, "Hành trình đã thay đổi. Hãy tải lại trước khi duyệt.")
-            if action == "decision":
-                self.decide(trip, body["accept"])
-            elif action == "charge":
+        with self.store.connect(write=True) as db:
+            trip = self.store.read(db, owner, trip_id)
+            self.require_revision(trip, body["revision"])
+            if action == "charge":
                 self.charge(trip, body)
             else:
                 self.event(trip, body["kind"])
             trip["revision"] += 1
-            db.execute("UPDATE trips SET body=? WHERE id=? AND owner=?",
-                       (json.dumps(trip), trip_id, owner))
+            if trip["state"] == "pending":
+                self._stage_approval(db, trip, body.get("kind"))
+            self.store.save(db, owner, trip)
+            return trip
+
+    @staticmethod
+    def require_revision(trip, revision):
+        if type(revision) is not int or revision != trip["revision"]:
+            raise Problem(409, "Hành trình đã thay đổi. Hãy tải lại trước khi duyệt.")
+
+    @staticmethod
+    def approval_fingerprint(trip):
+        data = {key: trip.get(key) for key in ("revision", "checkpoint", "soc", "weather", "statuses",
+                                               "traffic", "feed_available", "proposal", "previous_plan")}
+        return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+    def _stage_approval(self, db, trip, incident=None, existing=None):
+        fingerprint = self.approval_fingerprint(trip)
+        thread = existing[0] if existing else secrets.token_urlsafe(24)
+        if existing and existing[1] != fingerprint:
+            raise Problem(409, "Phương án đã thay đổi. Hãy tải lại hành trình.")
+        mode, history = self.store.dialogue(db, trip["id"])
+        self.agent.stage(thread, telemetry(self.context(trip)) | {
+            "review_revision": trip["revision"], "fingerprint": fingerprint, "proposed_plan": trip["proposal"],
+            "active_incident": incident, "driving_mode": mode, "conversation_history": history,
+        })
+        if not existing:
+            db.execute("INSERT INTO approvals VALUES (?, ?, ?, ?, NULL)",
+                       (trip["id"], trip["revision"], thread, fingerprint))
+
+    def approval_snapshot(self, trip_id):
+        """Internal evaluation probe. HTTP access to trips is independently owner-checked."""
+        with self.store.connect() as db:
+            row = db.execute("SELECT thread FROM approvals WHERE trip_id=? ORDER BY revision DESC LIMIT 1",
+                             (trip_id,)).fetchone()
+        return self.agent.snapshot(row[0]) if row else None
+
+    def _claim_decision(self, owner, trip_id, revision, accept):
+        if type(accept) is not bool:
+            raise Problem(400, "Chọn duyệt hoặc từ chối.")
+        with self.store.connect(write=True) as db:
+            trip = self.store.read(db, owner, trip_id)
+            self.require_revision(trip, revision)
+            if trip["state"] != "pending":
+                raise Problem(409, "Hiện chưa có phương án chờ duyệt.")
+            job = self.store.approval(db, trip_id, revision)
+            if job is None or not self.agent.snapshot(job[0]).values:
+                if validate_plan(self.route_for(trip), self.vehicle_for(trip), trip, trip["proposal"]):
+                    raise Problem(409, "Phương án đã lưu cần được tính lại trước khi duyệt.")
+                self._stage_approval(db, trip, existing=job)
+                job = self.store.approval(db, trip_id, revision)
+            if job[2] is not None and bool(job[2]) != accept:
+                raise Problem(409, "Quyết định khác đang được xử lý.")
+            db.execute("UPDATE approvals SET decision=? WHERE trip_id=? AND revision=?", (accept, trip_id, revision))
+        return self._finalize_decision(owner, trip_id, revision)
+
+    def _finalize_decision(self, owner, trip_id, revision, *, recover=False):
+        with self.store.connect(write=True) as db:
+            trip = self.store.read(db, owner, trip_id)
+            if recover and trip["revision"] != revision:
+                return trip
+            self.require_revision(trip, revision)
+            thread, fingerprint, decision = self.store.approval(db, trip_id, revision)
+            if decision is None or fingerprint != self.approval_fingerprint(trip):
+                raise Problem(409, "Phương án đã thay đổi. Hãy tải lại hành trình.")
+            accept = bool(decision)
+            chosen = trip.get("proposal") if accept else trip.get("previous_plan")
+            if chosen and validate_plan(self.route_for(trip), self.vehicle_for(trip), trip, chosen):
+                trip.update(active=None, proposal=None, state="blocked", message="Lịch sạc cần được tính lại để giữ đủ pin.")
+                trip.pop("previous_plan", None)
+            else:
+                if not self.agent.snapshot(thread).values:
+                    self._stage_approval(db, trip, existing=(thread, fingerprint, decision))
+                self.agent.resume(thread, accept, revision, fingerprint)
+                self.decide(trip, accept)
+            trip["revision"] += 1
+            self.store.save(db, owner, trip)
             return trip
 
     def charge(self, trip, body):
-        option = self.charge_option(trip, body)
+        option = self.review_charge(trip, body)
         if not option["safe"]:
             raise Problem(422, option["message"])
         trip.update(previous_plan=trip["active"], active=None, proposal=option["plan"], state="pending",
@@ -235,11 +351,11 @@ class Trips:
             trip["feed_available"] = False
         # An incident supersedes the trial and the saved plan under the same revision lock.
         trip.pop("previous_plan", None)
-        result = self.calculate(trip)
-        trip.update(active=None, state="pending" if result["safe"] else "blocked",
-                    proposal=result if result["safe"] else None)
+        result = self.plan_for(trip, incident=kind)
+        trip.update(active=None, state="pending" if result else "blocked", proposal=result)
         prefix = "Mất kết nối trụ sạc. " if kind == "outage" else ""
-        trip["message"] = prefix + ("Có phương án mới, hãy duyệt để đi tiếp." if result["safe"] else result["message"])
+        trip["message"] = prefix + ("Có phương án mới, hãy duyệt để đi tiếp." if result else
+                                    "Chưa đủ dự phòng 10% cho hành trình này.")
 
     @staticmethod
     def advance(trip, active):

@@ -50,6 +50,20 @@ class HTTPTest(unittest.TestCase):
         self.assertEqual(status, 201, trip)
         return "/api/trips/" + trip["id"], trip
 
+    def test_driving_mode_uses_boolean_remembers_trip_and_returns_verified_facts(self):
+        _, trip = self.create()
+        question = {"trip_id": trip["id"], "text": "Tổng thời gian chờ và sạc?"}
+        for invalid in (None, 1, "true"):
+            self.assertEqual(self.client.request("/api/ask", question | {"driving_mode": invalid})[0], 400)
+        self.assertEqual(self.client.request("/api/ask", question | {"trip_id": ""})[0], 404)
+        status, short = self.client.request("/api/ask", question | {"driving_mode": True})
+        total = sum(stop["charge_min"] + stop.get("queue_min", 0) for stop in trip["active"]["stops"])
+        self.assertEqual(status, 200)
+        self.assertLessEqual(len(short["answer"].split()), 24)
+        self.assertIn(f"{total:g} phút", short["answer"])
+        self.assertEqual(self.client.request("/api/ask", question), (200, short))
+        self.assertNotEqual(self.client.request("/api/ask", question | {"driving_mode": False})[1], short)
+
     def test_selected_journey_preview_and_persistence(self):
         regions = self.client.request("/api/regions")[1]
         self.assertEqual({r["id"] for r in regions}, {"south", "central", "vungtau", "cantho"})

@@ -1,15 +1,15 @@
-"""Loopback-only HTTP entry point. No third-party runtime dependency."""
+"""Loopback-only HTTP entry point for the trip agent."""
 import argparse
 import hashlib
 import json
 import logging
 import re
 import secrets
+from contextlib import ExitStack
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .intent import answer
 from .openrouter import load_openrouter
 from .trips import Problem, Trips, fields
 from .routes import Routes
@@ -26,6 +26,29 @@ for car in ("vf3.webp", "vf5.webp", "vf6.webp", "vf7.png", "vf8.png", "vf9.png")
 TRIP_ROUTE = re.compile(r"/api/trips/([A-Za-z0-9_-]{24})(?:/(event|decision|charge|charge-preview))?")
 SLOT = re.compile(r"[a-zA-Z0-9_-]{1,48}")
 LOG = logging.getLogger("ev")
+
+
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128
+    daemon_threads = False
+
+    def __init__(self, address, trips, intent_router):
+        self.resources = ExitStack()
+        self.trips = trips
+        self.intent_router = intent_router
+        with ExitStack() as setup:
+            anchor = setup.enter_context(trips.store.connect())
+            # Keep the WAL open between requests to avoid repeated setup and checkpointing.
+            anchor.execute("SELECT 1 FROM trips LIMIT 1").fetchone()
+            setup.enter_context(trips.agent.keep_open())
+            super().__init__(address, Handler)
+            self.resources = setup.pop_all()
+
+    def server_close(self):
+        try:
+            super().server_close()
+        finally:
+            self.resources.close()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -109,16 +132,16 @@ class Handler(BaseHTTPRequestHandler):
                       else service.change(owner, match[1], match[2], body))
         elif self.command == "POST" and self.path == "/api/ask":
             body = self.body()
-            fields(body, ("text",), ("trip_id",))
+            fields(body, ("text",), ("trip_id", "driving_mode"))
             question = body["text"]
             if type(question) is not str or not 1 <= len(question.strip()) <= 240:
                 raise Problem(400, "Nhập câu hỏi dài từ 1 tới 240 ký tự.")
-            trip = None
-            if body.get("trip_id") is not None:
-                if type(body["trip_id"]) is not str:
-                    raise Problem(400, "Mã hành trình không hợp lệ.")
-                trip = service.get(owner, body["trip_id"])
-            result = {"answer": answer(question, trip, remote=self.server.intent_router)[:160]}
+            if body.get("trip_id") is not None and type(body["trip_id"]) is not str:
+                raise Problem(400, "Mã hành trình không hợp lệ.")
+            if "driving_mode" in body and type(body["driving_mode"]) is not bool:
+                raise Problem(400, "Chế độ lái xe phải là true hoặc false.")
+            result = {"answer": service.ask(owner, body.get("trip_id"), question, body.get("driving_mode"),
+                                            self.server.intent_router)}
         else:
             raise Problem(404, "Không tìm thấy tài nguyên.")
         # Log only fixed action categories and result codes.
@@ -143,11 +166,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(port, path, *, intent_router=None):
-    routes = Routes()
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    server.trips = Trips(path, routes)
-    server.intent_router = intent_router
-    return server
+    return Server(("127.0.0.1", port), Trips(path, Routes()), intent_router)
 
 
 def main():
@@ -157,7 +176,7 @@ def main():
     args = parser.parse_args()
     if not SLOT.fullmatch(args.slot):
         parser.error("invalid local database slot")
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     with serve(args.port, ROOT / ".local" / (args.slot + ".sqlite3"),
                intent_router=load_openrouter(ROOT / ".env")) as server:
         print(f"http://127.0.0.1:{server.server_port}", flush=True)
