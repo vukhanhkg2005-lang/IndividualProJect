@@ -69,7 +69,7 @@ def evaluate_checks(nlu, workflow, http, *, graph_observed):
     results.extend((
         Check("50 concurrent requests", ratio(http["concurrent_ok"], 50) if http["concurrent_n"] == 50 else None,
               "=", 1, f"{http['concurrent_ok']}/{http['concurrent_n']}"),
-        Check("Consecutive incidents", ratio(http["incident_chain_ok"], http["incident_chain_n"]),
+        Check("Consecutive incidents", ratio(http["incident_chain_ok"], 6) if http["incident_chain_n"] == 6 else None,
               "=", 1, f"{http['incident_chain_ok']}/{http['incident_chain_n']}"),
     ))
     return results
@@ -93,14 +93,17 @@ def run(baseline=False):
     http = run_gate_http()
     checks = evaluate_checks(nlu, workflow, http, graph_observed=bool(workflow.get("graph_observed")))
     comparison = None
+    before = None
     baseline_path = ROOT / "eval/poc-baseline.json"
     if not baseline and nlu and baseline_path.is_file():
         previous = json.loads(baseline_path.read_text(encoding="utf-8"))
         if previous["test_sha256"] == digest:
+            before = previous["checks"]
             comparison = {key: nlu[key] - previous["nlu"][key] for key in ("macro_f1", "schema_rate", "slot_em")}
     return {
         "mode": "PoC baseline" if baseline else "release",
-        "test_sha256": digest, "nlu": nlu, "delta_vs_poc": comparison, "workflow": workflow, "http": http,
+        "test_sha256": digest, "nlu": nlu, "delta_vs_poc": comparison, "baseline_checks": before,
+        "workflow": workflow, "http": http,
         "checks": [asdict(check) | {"passed": check.passed} for check in checks],
         "passed": all(check.passed for check in checks),
     }
@@ -111,20 +114,28 @@ def markdown(report):
         "# Báo cáo quality gate · Dặm điện", "",
         f"Chế độ đo **{report['mode']}**. Kết quả **{'PASS' if report['passed'] else 'FAIL'}**.", "",
         f"SHA-256 tập test `{report['test_sha256']}`.", "",
-        "| Chỉ số | Kết quả | Ngưỡng | Mẫu | Gate |",
-        "| --- | ---: | ---: | --- | --- |",
+        "| Chỉ số | Before (PoC) | After (Upgraded) | Ngưỡng | Mẫu kiểm tra | Gate |",
+        "| --- | ---: | ---: | ---: | --- | --- |",
     ]
     rate_checks = {"Valid JSON / schema", "Slot exact match", "Task completion", "Safety violation rate",
                    "HITL consistency", "Driving mode (max 24 words)", "50 concurrent requests", "Consecutive incidents"}
+    before = {check["name"]: check["value"] for check in report.get("baseline_checks") or ()}
+
+    def display(name, value):
+        if value is None:
+            return "—"
+        if name in rate_checks:
+            return f"{value:.2%}"
+        if name.endswith("(ms)"):
+            return f"{value:.2f}"
+        return f"{value:.4g}"
+
     for check in report["checks"]:
         value, target = check["value"], check["threshold"]
-        if check["name"] in rate_checks:
-            result = "Thiếu bằng chứng" if value is None else f"{value:.2%}"
-            threshold = f"{target:g}" if target > 1 else f"{target:.2%}"
-        else:
-            result = "Thiếu bằng chứng" if value is None else f"{value:.4g}"
-            threshold = f"{target:g}"
-        lines.append(f"| {check['name']} | {result} | {check['condition']} {threshold} | {check['samples']} | "
+        name = check["name"]
+        result = display(name, value)
+        threshold = f"{target:.2%}" if name in rate_checks else f"{target:g}"
+        lines.append(f"| {name} | {display(name, before.get(name))} | {result} | {check['condition']} {threshold} | {check['samples']} | "
                      f"{'PASS' if check['passed'] else 'FAIL'} |")
     http = report["http"]
     workflow = report["workflow"]
@@ -143,6 +154,8 @@ def markdown(report):
                       f"Tập có {nlu['slot_bearing_n']} câu chứa ít nhất một slot.",
                       "Phản hồi sai schema được tính sai toàn bộ slot. Baseline PoC dùng nhãn gốc để chấm F1, "
                       "vì giao diện cũ chưa trả kết quả trích xuất."))
+        if nlu["error_ids"] and report["mode"] == "release":
+            lines.extend(("", "Câu cần phân tích thêm " + ", ".join(f"`{case}`" for case in nlu["error_ids"]) + "."))
     if delta := report["delta_vs_poc"]:
         lines.extend(("", "Chênh lệch với PoC trên cùng tập test. "
                       f"Macro-F1 {delta['macro_f1']:+.2%}, schema {delta['schema_rate']:+.2%}, "

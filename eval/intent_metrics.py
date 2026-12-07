@@ -15,12 +15,12 @@ INCIDENTS = ("full", "offline", "drain", "traffic", "outage")
 
 
 def load_test():
-    raw = (DATA / "test.jsonl").read_text(encoding="utf-8")
-    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    raw = (DATA / "test.jsonl").read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
     manifest = json.loads((DATA / "test-manifest.json").read_text(encoding="utf-8"))
     if digest != manifest["sha256"]:
         raise ValueError("Frozen test fingerprint differs")
-    rows = [json.loads(line) for line in raw.splitlines()]
+    rows = [json.loads(line) for line in raw.decode("utf-8").splitlines()]
     if (len(rows) != manifest["rows"] or len({row["id"] for row in rows}) != len(rows)
             or len({normalize(row["text"]) for row in rows}) != len(rows)):
         raise ValueError("Unexpected test rows")

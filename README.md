@@ -1,16 +1,19 @@
 # Dặm điện
 
-PoC trợ lý lập kế hoạch sạc cho tài xế xe điện. Chọn khu vực, điểm đi, điểm đến, một trong sáu mẫu xe VF 3/5/6/7/8/9, mức pin và thời tiết. Bản đồ hỗ trợ 100 cặp điểm có hướng trong bốn khu vực TP.HCM – Phan Thiết, TP.HCM – Vũng Tàu, TP.HCM – Cần Thơ và Đà Nẵng – Hội An. Tầm đi, lịch sạc và gợi ý nghỉ thay đổi theo hành trình. Khi trạm đầy hoặc pin tụt nhanh, phương án mới cần một lần duyệt.
+Trợ lý lập kế hoạch sạc cho tài xế xe điện. Chọn khu vực, điểm đi, điểm đến, một trong sáu mẫu xe VF 3/5/6/7/8/9, mức pin và thời tiết. Bản đồ hỗ trợ 100 cặp điểm có hướng trong bốn khu vực TP.HCM – Phan Thiết, TP.HCM – Vũng Tàu, TP.HCM – Cần Thơ và Đà Nẵng – Hội An. LangGraph kiểm tra dự phòng pin 10%, tính lại khi có sự cố và chờ tài xế duyệt. SQLite giữ phương án chờ duyệt khi tải lại trang hoặc khởi động lại máy chủ. Hỏi đáp trong **Chế độ lái xe** dùng tối đa 24 từ.
 
 ## Chạy tại máy
 
-Tại thư mục dự án, dùng Python **3.11+**. Ứng dụng chạy từ bộ dữ liệu và trọng số đi kèm.
+Tại thư mục dự án, dùng Python **3.11+** và cài các phụ thuộc vào môi trường cục bộ.
 
 ```powershell
-python -m src.server
+python -m venv .local/agent-venv
+.\.local\agent-venv\Scripts\Activate.ps1
+python -m pip --cache-dir .local/pip-cache install -r requirements.txt
+python -B -m src.server
 ```
 
-Mở **http://127.0.0.1:8765**. Dừng bằng Ctrl+C. Muốn dùng cổng khác, thêm `--port 8766`. Trạng thái chuyến nằm dưới `.local/`, được Git bỏ qua. Hệ thống chỉ lắng nghe loopback.
+Mở **http://127.0.0.1:8765**. Dừng bằng Ctrl+C. Muốn dùng cổng khác, thêm `--port 8766`. `TripStore` lưu chuyến trong `.local/main.sqlite3` và LangGraph lưu checkpoint trong `.local/main.graph.sqlite3`. Giữ cùng địa chỉ và phiên trình duyệt để mở lại chuyến. Máy chủ lắng nghe loopback.
 
 Để bật phân loại bổ sung bằng NVIDIA, sao chép `.env.example` thành `.env`, điền `OPENROUTER_API_KEY` rồi khởi động lại server. Cấu hình dùng `nvidia/nemotron-3.5-lightning:free`. Khi thiếu khóa hoặc dịch vụ gián đoạn, chatbot dùng bộ phân loại cục bộ. [Cách giới hạn dữ liệu gửi đi](docs/model.md)
 
@@ -32,11 +35,20 @@ Khi kiểm duyệt với người lần đầu dùng, đưa kịch bản ở bư
 ## Chạy lại kiểm thử
 
 ```powershell
-python -m unittest discover -s tests -v
-python eval/benchmark.py
-python eval/http_latency.py
-python eval/quality_gate.py --baseline --report docs/eval_report.md --json eval/poc-baseline.json
+python -m pip --cache-dir .local/pip-cache install pytest
+python -B -m unittest discover -s tests -v
+python -B -m pytest -q -p no:cacheprovider
+python -B eval/quality_gate.py
 ```
+
+| Chỉ số | Before (PoC) | After (Upgraded) |
+| --- | ---: | ---: |
+| Intent Macro-F1 | 0,7348 | 0,9567 |
+| JSON hợp lệ | 0% | 100% |
+| Khớp toàn bộ slot | 0% | 97,22% |
+| Kiểm chứng `interrupt` và `resume` | 0 | 1 |
+| Phản hồi lái xe ≤ 24 từ | 0/96 | 96/96 |
+| Vi phạm dự phòng pin hoặc trạm khả dụng | 0/126 | 0/126 |
 
 - [Brief, nhu cầu và tiêu chuẩn nghiệm thu](docs/brief.md)
 - [Kiến trúc, quyền truy cập và vòng đời hành trình](docs/architecture.md)
@@ -46,6 +58,6 @@ python eval/quality_gate.py --baseline --report docs/eval_report.md --json eval/
 - [Huấn luyện mô hình local](docs/model.md)
 - [Vận hành, bảo vệ dữ liệu và khôi phục](docs/operations.md)
 - [Báo cáo nghiệm thu](docs/acceptance.md)
-- [Baseline Phase 2 và quality gate](docs/eval_report.md)
+- [Kết quả Phase 4 và so sánh đầy đủ với PoC](docs/eval_report.md)
 
-Mức pin và thời gian sạc là ước tính theo mẫu xe đã chọn. Đường và tiện ích lấy từ nguồn mở. Vị trí sạc dùng để thử nghiệm, công suất, tình trạng và hàng chờ trụ được mô phỏng. PoC phục vụ duyệt tại máy.
+Mức pin và thời gian sạc là ước tính theo mẫu xe đã chọn. Đường và tiện ích lấy từ nguồn mở. Công suất, tình trạng và hàng chờ trụ được mô phỏng để duyệt tại máy.

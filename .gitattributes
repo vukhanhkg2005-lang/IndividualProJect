@@ -1,2 +1,3 @@
 * text=auto
 .agents/** -text
+data/eval/test.jsonl text eol=lf
