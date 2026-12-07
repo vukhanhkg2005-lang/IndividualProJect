@@ -59,6 +59,10 @@ def resolve_intent(text, remote=None):
 def answer(text, trip, *, remote=None):
     available_router = remote if trip and trip["state"] in ("active", "pending") else None
     label, cues = resolve_intent(text, available_router)
+    return render_answer(text, trip, label, cues)
+
+
+def render_answer(text, trip, label, cues):
     if label == "other":
         return HOLD
     if trip is None:
