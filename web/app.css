@@ -84,7 +84,7 @@ footer{align-items:baseline;gap:18px;margin:24px 0 35px;color:var(--muted)}
 footer p{font-size:.83rem;text-align:right}
 footer a{color:inherit;text-underline-offset:3px}.provenance{display:grid;gap:3px}
 .sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
-body.drive .workspace,body.drive .assistant-box,body.drive .extras,body.drive .legs,body.drive .trip .quiet#refresh{display:none}
+body.drive .workspace,body.drive .assistant-box .eyebrow,body.drive .assistant-box h2,body.drive .extras,body.drive .legs,body.drive .trip .quiet#refresh{display:none}
 body.drive .trip-message{font-size:1.15rem}body.drive .actions button{min-height:52px}
 @media(max-width:780px){.workspace{grid-template-columns:1fr}.settings form{margin-top:12px}.assistant-box{grid-template-columns:1fr}.map-legend{padding-top:0}.page-title{align-items:flex-end}.trip-metrics{gap:12px 20px}}
 @media(max-width:500px){.page-title{flex-wrap:wrap;align-items:center}.route-metrics{gap:8px}.route-metrics span{font-size:.8rem}.route-metrics div{gap:2px}.workspace{gap:12px}.section-head{gap:8px}.section-head .quiet{padding-inline:.65rem}.surface{padding:18px}.map-head{padding:18px 18px 0}#ask{flex-wrap:wrap}#ask input{flex-basis:100%}footer{display:block}footer p{text-align:left;margin-top:8px}.trip,.assistant-box{margin-top:12px}}

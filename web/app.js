@@ -4,6 +4,7 @@ const byId = id => document.getElementById(id);
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const format = value => Number.isFinite(value) ? number.format(value) : "—";
 const storedTripKey = "dam-dien.trip";
+const drivingModeKey = "dam-dien.driving-mode";
 let corridor = null;
 let trip = null;
 let busy = false;
@@ -414,21 +415,29 @@ for (const decision of ["accept", "reject"]) {
     scrollToTrip();
   }));
 }
-byId("focus-toggle").addEventListener("click", () => {
-  focused = !focused;
+function syncDrivingMode() {
   document.body.classList.toggle("drive", focused);
   byId("focus-toggle").setAttribute("aria-pressed", String(focused));
   byId("focus-toggle").textContent = focused ? "Thoát chế độ lái xe" : "Chế độ lái xe";
+}
+
+try { focused = sessionStorage.getItem(drivingModeKey) === "on"; } catch {}
+syncDrivingMode();
+byId("focus-toggle").addEventListener("click", () => {
+  focused = !focused;
+  try { sessionStorage.setItem(drivingModeKey, focused ? "on" : "off"); } catch {}
+  byId("answer").hidden = true;
+  syncDrivingMode();
 });
 byId("ask").addEventListener("submit", e => {
   e.preventDefault();
   const text = byId("question").value.trim();
   if (!text) return;
   act(async () => {
-    const body = { text };
+    const body = { text, driving_mode: focused };
     if (trip) body.trip_id = trip.id;
     const result = await request("/api/ask", body);
-    byId("answer").hidden = false;
+    byId("answer").hidden = body.driving_mode !== focused;
     byId("answer").textContent = result.answer;
   });
 });
